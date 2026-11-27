@@ -1,28 +1,19 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LedSlicer.Domain;
+using System.Collections.ObjectModel;
 
 namespace LedSlicer.Desktop;
 
 public partial class MainWindowViewModel
 {
+    public ObservableCollection<SliceCardViewModel> Layers { get; } = [];
     [ObservableProperty] private SlicerProject _project = new();
     [ObservableProperty] private Slice? _selectedSlice;
     [ObservableProperty] private bool _drawMode;
     [ObservableProperty] private int _canvasWidth = 1920;
     [ObservableProperty] private int _canvasHeight = 1080;
     [ObservableProperty] private int _splitCount = 3;
-    [ObservableProperty] private int _sourceX;
-    [ObservableProperty] private int _sourceY;
-    [ObservableProperty] private int _sourceWidth = 100;
-    [ObservableProperty] private int _sourceHeight = 100;
-    [ObservableProperty] private int _destinationX;
-    [ObservableProperty] private int _destinationY;
-    [ObservableProperty] private int _destinationWidth = 100;
-    [ObservableProperty] private int _destinationHeight = 100;
-    [ObservableProperty] private bool _allowScaling;
-    [ObservableProperty] private bool _locked;
-    [ObservableProperty] private string _sliceName = "Фрагмент";
     public Guid? SelectedId => SelectedSlice?.Id;
     public string ValidationText => string.Join("\n", Project.Validate());
     public string CanvasInfo => $"{Project.CanvasWidth} × {Project.CanvasHeight} · {Project.Slices.Length} фрагм.";
@@ -35,6 +26,7 @@ public partial class MainWindowViewModel
     {
         var id = SelectedSlice?.Id; Project = Session.Current;
         SelectedSlice = Project.Slices.FirstOrDefault(x => x.Id == id) ?? Project.Slices.FirstOrDefault();
+        SynchronizeLayers();
         CanvasWidth = Project.CanvasWidth; CanvasHeight = Project.CanvasHeight;
         OnPropertyChanged(nameof(ValidationText)); OnPropertyChanged(nameof(CanvasInfo));
         OnPropertyChanged(nameof(SelectedId));
@@ -42,19 +34,51 @@ public partial class MainWindowViewModel
     partial void OnSelectedSliceChanged(Slice? value)
     {
         OnPropertyChanged(nameof(SelectedId));
-        if (value is null) return;
-        SliceName = value.Name; SourceX = value.Source.X; SourceY = value.Source.Y;
-        SourceWidth = value.Source.Width; SourceHeight = value.Source.Height;
-        DestinationX = value.Destination.X; DestinationY = value.Destination.Y;
-        DestinationWidth = value.Destination.Width; DestinationHeight = value.Destination.Height;
-        AllowScaling = value.AllowScaling; Locked = value.Locked;
+        foreach (var card in Layers) card.IsSelected = card.Id == value?.Id;
     }
     public void SelectSlice(Guid? id) => SelectedSlice = Project.Slices.FirstOrDefault(x => x.Id == id);
     public void EditSlice(Slice slice)
     {
-        if (Project.Source is { } source && !slice.Source.Fits(source.Width, source.Height))
-        { Status = "Область вырезания должна находиться внутри исходника."; return; }
-        Session.Apply(Project with { Slices = Project.Slices.Select(x => x.Id == slice.Id ? slice : x).ToArray() });
+        TryEditSlices([slice]);
+    }
+    public void EditSlices(Slice[] slices) => TryEditSlices(slices);
+    public bool TryEditSlices(Slice[] slices)
+    {
+        foreach (var slice in slices)
+        {
+            var previous = Project.Slices.FirstOrDefault(x => x.Id == slice.Id);
+            if (previous is null) return false;
+            if (previous.Locked && slice with { Locked = previous.Locked } != previous)
+            { Status = "Сначала разблокируйте слой."; return false; }
+            if (slice.Source.Width < 1 || slice.Source.Height < 1 || slice.Destination.Width < 1 || slice.Destination.Height < 1
+                || Project.Source is { } source && !slice.Source.Fits(source.Width, source.Height))
+            { Status = "Область вырезания должна находиться внутри исходника; размеры должны быть положительными."; return false; }
+        }
+        var updates = slices.ToDictionary(x => x.Id);
+        var next = Project.Slices.Select(x => updates.GetValueOrDefault(x.Id, x)).ToArray();
+        if (!next.SequenceEqual(Project.Slices)) Session.Apply(Project with { Slices = next });
+        return true;
+    }
+    private void SynchronizeLayers()
+    {
+        var ids = Project.Slices.Select(x => x.Id).ToHashSet();
+        for (var i = Layers.Count - 1; i >= 0; i--) if (!ids.Contains(Layers[i].Id)) Layers.RemoveAt(i);
+        for (var i = 0; i < Project.Slices.Length; i++)
+        {
+            var slice = Project.Slices[i];
+            var card = Layers.FirstOrDefault(x => x.Id == slice.Id);
+            if (card is null) { card = new(this, slice); Layers.Insert(i, card); }
+            else { var index = Layers.IndexOf(card); if (index != i) Layers.Move(index, i); card.Update(slice); }
+            card.IsSelected = card.Id == SelectedId;
+        }
+    }
+    public void MoveSlice(Guid dragged, Guid target, bool after)
+    {
+        if (dragged == target || Project.Slices.FirstOrDefault(x => x.Id == dragged) is not { Locked: false } slice) return;
+        var items = Project.Slices.Where(x => x.Id != dragged).ToList();
+        var index = items.FindIndex(x => x.Id == target); if (index < 0) return;
+        items.Insert(index + (after ? 1 : 0), slice);
+        if (!items.SequenceEqual(Project.Slices)) Session.Apply(Project with { Slices = items.ToArray() });
     }
     public void CreateSlice(PixelRect rect)
     {
@@ -67,22 +91,12 @@ public partial class MainWindowViewModel
         if (Project.Source is not { } source) { Status = "Сначала откройте исходник."; return; }
         CreateSlice(new(0, 0, Math.Max(1, source.Width / 3), source.Height));
     }
-    [RelayCommand] private void ApplySelected()
-    {
-        if (SelectedSlice is not { } slice) return;
-        if (slice.Locked && Locked) { Status = "Сначала снимите блокировку фрагмента."; return; }
-        if (SourceWidth < 1 || SourceHeight < 1 || DestinationWidth < 1 || DestinationHeight < 1)
-        { Status = "Размеры фрагмента должны быть положительными."; return; }
-        EditSlice(slice with { Name = string.IsNullOrWhiteSpace(SliceName) ? "Фрагмент" : SliceName,
-            Source = new(SourceX, SourceY, SourceWidth, SourceHeight),
-            Destination = new(DestinationX, DestinationY, AllowScaling ? DestinationWidth : SourceWidth, AllowScaling ? DestinationHeight : SourceHeight),
-            AllowScaling = AllowScaling, Locked = Locked });
-    }
     [RelayCommand] private void ApplyCanvas()
     {
         if (CanvasWidth is < 1 or > 32768 || CanvasHeight is < 1 or > 32768 || (long)CanvasWidth * CanvasHeight > 100_000_000)
         { Status = "Некорректный размер холста: до 32768 px по стороне и до 100 Мп."; return; }
-        Session.Apply(Project with { CanvasWidth = CanvasWidth, CanvasHeight = CanvasHeight });
+        if (Project.CanvasWidth != CanvasWidth || Project.CanvasHeight != CanvasHeight)
+            Session.Apply(Project with { CanvasWidth = CanvasWidth, CanvasHeight = CanvasHeight });
     }
     [RelayCommand] private void EqualSplit()
     {
@@ -111,16 +125,6 @@ public partial class MainWindowViewModel
         if (SelectedSlice is not { } slice || Project.Slices.Length >= 128) return;
         var copy = slice with { Id = Guid.NewGuid(), Name = slice.Name + " копия", Locked = false };
         Session.Apply(Project with { Slices = [.. Project.Slices, copy] }); SelectSlice(copy.Id);
-    }
-    [RelayCommand] private void RaiseSlice() => Reorder(1);
-    [RelayCommand] private void LowerSlice() => Reorder(-1);
-    private void Reorder(int delta)
-    {
-        if (SelectedSlice is not { Locked: false } slice) return;
-        var index = Array.FindIndex(Project.Slices, x => x.Id == slice.Id); var next = index + delta;
-        if (index < 0 || next < 0 || next >= Project.Slices.Length) return;
-        var items = Project.Slices.ToArray(); (items[index], items[next]) = (items[next], items[index]);
-        Session.Apply(Project with { Slices = items });
     }
     [RelayCommand] private void Undo() => Session.Undo();
     [RelayCommand] private void Redo() => Session.Redo();
@@ -165,3 +169,4 @@ public partial class MainWindowViewModel
         Status = "Связь с исходником восстановлена.";
     }
 }
+

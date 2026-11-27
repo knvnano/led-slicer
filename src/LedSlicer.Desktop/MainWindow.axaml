@@ -24,7 +24,7 @@
             <Button Content="↷" Command="{Binding RedoCommand}" ToolTip.Tip="Повторить · Ctrl+Y" Margin="0,0,8,8" />
             <Button Content="Вписать виды" Click="FitViews" Margin="0,0,8,8" />
           </WrapPanel>
-          <Grid Grid.Row="2" ColumnDefinitions="*,280" ColumnSpacing="16">
+          <Grid Grid.Row="2" ColumnDefinitions="*,306" ColumnSpacing="16">
             <Grid RowDefinitions="Auto,*,Auto,*,Auto" RowSpacing="8">
               <Grid ColumnDefinitions="*,Auto"><TextBlock Text="01 / ИСХОДНИК" Classes="muted" FontSize="11" LetterSpacing="2" /><CheckBox Grid.Column="1" Content="Рисовать область" IsChecked="{Binding DrawMode}" /></Grid>
               <Border Grid.Row="1" BorderBrush="#303949" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
@@ -44,33 +44,19 @@
               </StackPanel>
             </Grid>
             <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
-              <StackPanel Spacing="12">
-                <Border Classes="card" Padding="14"><StackPanel Spacing="8">
-                  <TextBlock Text="Холст" FontWeight="SemiBold" />
-                  <Grid ColumnDefinitions="*,*" ColumnSpacing="8"><NumericUpDown Value="{Binding CanvasWidth}" Minimum="1" Maximum="32768" FormatString="0" ToolTip.Tip="Ширина холста" /><NumericUpDown Grid.Column="1" Value="{Binding CanvasHeight}" Minimum="1" Maximum="32768" FormatString="0" ToolTip.Tip="Высота холста" /></Grid>
-                  <Button Content="Применить размер" Command="{Binding ApplyCanvasCommand}" HorizontalAlignment="Stretch" />
-                  <Grid ColumnDefinitions="72,*" ColumnSpacing="8"><NumericUpDown Value="{Binding SplitCount}" Minimum="1" Maximum="128" FormatString="0" ShowButtonSpinner="False" /><Button Grid.Column="1" Content="Равные части ↓" Command="{Binding EqualSplitCommand}" /></Grid>
-                  <Button Content="Пресет 5616 → 2496" Command="{Binding LedPresetCommand}" HorizontalAlignment="Stretch" />
-                </StackPanel></Border>
-                <Border Classes="card" Padding="14"><StackPanel Spacing="8">
-                  <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Фрагменты" FontWeight="SemiBold" /><Button Grid.Column="1" Content="＋" Command="{Binding AddSliceCommand}" Padding="8,2" /></Grid>
-                  <ComboBox ItemsSource="{Binding Project.Slices}" SelectedItem="{Binding SelectedSlice}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
-                  <TextBox Text="{Binding SliceName}" PlaceholderText="Название" />
-                  <TextBlock Text="Вырезать · X / Y / W / H" Classes="muted" FontSize="11" />
-                  <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
-                    <NumericUpDown Value="{Binding SourceX}" Minimum="0" Maximum="32768" FormatString="0" /><NumericUpDown Grid.Column="1" Value="{Binding SourceY}" Minimum="0" Maximum="32768" FormatString="0" />
-                    <NumericUpDown Grid.Row="1" Value="{Binding SourceWidth}" Minimum="1" Maximum="32768" FormatString="0" /><NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding SourceHeight}" Minimum="1" Maximum="32768" FormatString="0" />
+              <StackPanel Spacing="9" Classes="compactInspector">
+                <Border Classes="card" Padding="10"><StackPanel Spacing="7">
+                  <TextBlock Text="Холст" FontWeight="SemiBold" FontSize="12" />
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="7">
+                    <StackPanel><TextBlock Text="Ширина" Classes="muted" FontSize="10" Margin="0,0,0,3" /><local:CompactNumberBox Value="{Binding CanvasWidth}" Minimum="1" Maximum="32768" Committed="CanvasNumberFinished" /></StackPanel>
+                    <StackPanel Grid.Column="1"><TextBlock Text="Высота" Classes="muted" FontSize="10" Margin="0,0,0,3" /><local:CompactNumberBox Value="{Binding CanvasHeight}" Minimum="1" Maximum="32768" Committed="CanvasNumberFinished" /></StackPanel>
                   </Grid>
-                  <TextBlock Text="Разместить · X / Y / W / H" Classes="muted" FontSize="11" />
-                  <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
-                    <NumericUpDown Value="{Binding DestinationX}" Minimum="-32768" Maximum="32768" FormatString="0" /><NumericUpDown Grid.Column="1" Value="{Binding DestinationY}" Minimum="-32768" Maximum="32768" FormatString="0" />
-                    <NumericUpDown Grid.Row="1" Value="{Binding DestinationWidth}" Minimum="1" Maximum="32768" FormatString="0" IsEnabled="{Binding AllowScaling}" /><NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding DestinationHeight}" Minimum="1" Maximum="32768" FormatString="0" IsEnabled="{Binding AllowScaling}" />
-                  </Grid>
-                  <CheckBox Content="Разрешить масштабирование" IsChecked="{Binding AllowScaling}" FontSize="12" />
-                  <CheckBox Content="Заблокировать" IsChecked="{Binding Locked}" FontSize="12" />
-                  <Button Content="Применить фрагмент" Command="{Binding ApplySelectedCommand}" HorizontalAlignment="Stretch" Classes="primary" />
-                  <WrapPanel><Button Content="Копия" Command="{Binding DuplicateSliceCommand}" Margin="0,0,8,8" /><Button Content="Удалить" Command="{Binding DeleteSliceCommand}" Margin="0,0,0,8" /><Button Content="Слой ↓" Command="{Binding LowerSliceCommand}" Margin="0,0,8,0" /><Button Content="Слой ↑" Command="{Binding RaiseSliceCommand}" /></WrapPanel>
+                  <Grid ColumnDefinitions="48,*" ColumnSpacing="7"><local:CompactNumberBox Value="{Binding SplitCount}" Minimum="1" Maximum="128" Increment="1" /><Button Grid.Column="1" Content="Равные части ↓" Command="{Binding EqualSplitCommand}" Padding="8,4" MinHeight="26" FontSize="11" /></Grid>
+                  <Button Content="Пресет 5616 → 2496" Command="{Binding LedPresetCommand}" HorizontalAlignment="Stretch" Padding="8,4" MinHeight="26" FontSize="11" />
                 </StackPanel></Border>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Слои" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" /><Button Grid.Column="1" Content="＋" Command="{Binding AddSliceCommand}" Padding="0" Width="24" Height="24" MinHeight="24" ToolTip.Tip="Добавить слой" /></Grid>
+                <TextBlock Text="Перетащите карточку за ⠿ · колесо: 4 px · Shift: 8 · Ctrl: 1" Classes="muted" FontSize="10" />
+                <local:LayerList x:Name="LayersList" ItemsSource="{Binding Layers}" />
                 <TextBlock Text="{Binding ValidationText}" Foreground="#FFC783" TextWrapping="Wrap" FontSize="11" />
               </StackPanel>
             </ScrollViewer>
@@ -98,3 +84,4 @@
     <Border Grid.Row="2" Background="#151A22" Padding="24,8"><TextBlock x:Name="StatusText" Text="{Binding Status}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" /></Border>
   </Grid>
 </Window>
+

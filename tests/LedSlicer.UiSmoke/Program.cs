@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using LedSlicer.Application;
 using LedSlicer.Desktop;
 using LedSlicer.Desktop.Controls;
@@ -54,7 +55,37 @@ internal static class Program
             using var image = window.CaptureRenderedFrame(); Require(image is not null, "Tab did not render.");
             image!.Save(Path.Combine(output, $"tab-{index}.png"), PngBitmapEncoderOptions.Default);
         }
+        navigation.SelectedIndex = 0; TestLayerCards(vm, window);
         session.MarkSaved(); window.Close(); TestCanvasGestures();
+    }
+    private static void TestLayerCards(MainWindowViewModel vm, MainWindow window)
+    {
+        vm.Session.Reset(new SlicerProject { Source = new("test.png", 100, 100), CanvasWidth = 100, CanvasHeight = 100,
+            Slices = [Slice.Create("A", new(10, 0, 20, 100), 0, 0), Slice.Create("B", new(30, 0, 20, 100), 20, 0), Slice.Create("C", new(50, 0, 50, 100), 40, 0)] });
+        Dispatcher.UIThread.RunJobs(); using var rendered = window.CaptureRenderedFrame();
+        var first = vm.Layers[0]; var firstId = first.Id;
+        var card = window.GetVisualDescendants().OfType<SliceCard>().First(x => (x.DataContext as SliceCardViewModel)?.Id == firstId);
+        var number = card.GetVisualDescendants().OfType<CompactNumberBox>().First();
+        number.Text = "12";
+        Require(vm.Project.Slices[0].Source.X == 10, "Typing applied before completion.");
+        number.CommitInput(); Require(vm.Project.Slices[0].Source.X == 12, "Completed number did not apply.");
+        Require(ReferenceEquals(first, vm.Layers[0]), "Editing rebuilt the layer view model.");
+        var point = number.TranslatePoint(new Point(12, 12), window)!.Value;
+        window.MouseWheel(point, new Vector(0, 1), RawInputModifiers.None);
+        Require(vm.Project.Slices[0].Source.X == 16, "Normal wheel must change by 4 pixels.");
+        window.MouseWheel(point, new Vector(0, 1), RawInputModifiers.Shift);
+        Require(vm.Project.Slices[0].Source.X == 24, "Shift wheel must change by 8 pixels.");
+        window.MouseWheel(point, new Vector(0, 1), RawInputModifiers.Control);
+        Require(vm.Project.Slices[0].Source.X == 25, "Ctrl wheel must change by 1 pixel.");
+        vm.Session.Undo(); Require(vm.Project.Slices[0].Source.X == 24, "Number changes must support undo.");
+        Dispatcher.UIThread.RunJobs();
+        var secondId = vm.Layers[1].Id;
+        var second = window.GetVisualDescendants().OfType<SliceCard>().First(x => (x.DataContext as SliceCardViewModel)?.Id == secondId);
+        var start = card.TranslatePoint(new Point(7, 18), window)!.Value;
+        var end = second.TranslatePoint(new Point(7, second.Bounds.Height - 5), window)!.Value;
+        window.MouseDown(start, MouseButton.Left); window.MouseMove(end, RawInputModifiers.LeftMouseButton); window.MouseUp(end, MouseButton.Left);
+        Require(vm.Layers[1].Id == firstId, "Dragging layer card did not reorder layers.");
+        vm.Session.Undo(); Require(vm.Layers[0].Id == firstId, "Reorder undo did not restore layers.");
     }
     private static void TestCanvasGestures()
     {
