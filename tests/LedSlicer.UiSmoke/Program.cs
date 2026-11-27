@@ -79,7 +79,7 @@ internal static class Program
             using var image = window.CaptureRenderedFrame(); Require(image is not null, "Tab did not render.");
             image!.Save(Path.Combine(output, $"tab-{index}.png"), PngBitmapEncoderOptions.Default);
         }
-        navigation.SelectedIndex = 0; TestLayerCards(vm, window);
+        navigation.SelectedIndex = 0; TestLayerCards(vm, window, output);
         session.MarkSaved(); window.Close(); TestCanvasGestures(); TestMagnetAndSharedBoundary();
         await TestMissingEngineStartupAsync(output, settings, media, runner, log);
     }
@@ -102,7 +102,7 @@ internal static class Program
         public Task<ToolInfo> CheckToolsAsync(CancellationToken cancellationToken = default) => Available ? Task.FromResult(new ToolInfo("ffmpeg test", "ffprobe test"))
             : Task.FromException<ToolInfo>(new MediaToolUnavailableException("ffprobe", new IOException("missing")));
     }
-    private static void TestLayerCards(MainWindowViewModel vm, MainWindow window)
+    private static void TestLayerCards(MainWindowViewModel vm, MainWindow window, string output)
     {
         vm.Session.Reset(new SlicerProject { Source = new("test.png", 100, 100), CanvasWidth = 100, CanvasHeight = 100,
             Slices = [Slice.Create("A", new(10, 0, 20, 100), 0, 0), Slice.Create("B", new(30, 0, 20, 100), 20, 0), Slice.Create("C", new(50, 0, 50, 100), 40, 0)] });
@@ -133,10 +133,26 @@ internal static class Program
         var secondId = vm.Layers[1].Id;
         var second = window.GetVisualDescendants().OfType<SliceCard>().First(x => (x.DataContext as SliceCardViewModel)?.Id == secondId);
         var start = card.TranslatePoint(new Point(7, 18), window)!.Value;
-        var end = second.TranslatePoint(new Point(7, second.Bounds.Height - 5), window)!.Value;
-        window.MouseDown(start, MouseButton.Left); window.MouseMove(end, RawInputModifiers.LeftMouseButton); window.MouseUp(end, MouseButton.Left);
+        window.MouseDown(start, MouseButton.Left); window.MouseMove(start + new Point(0, 7), RawInputModifiers.LeftMouseButton);
+        var end = second.TranslatePoint(new Point(7, second.Bounds.Height / 2 + 12), window)!.Value;
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        Require(card.Opacity == 0 && card.Height == 0, "Dragged card must detach completely from its source slot.");
+        var overlay = window.FindControl<Canvas>("LayerDragOverlay")!;
+        Require(overlay.Children.Any(x => x.Name == "LayerDragGhost"), "Detached card was not rendered above the list.");
+        Require(overlay.Children.Any(x => x.Name == "LayerInsertionIndicator" && x.IsVisible), "Insertion line must show between cards.");
+        using (var dragFrame = window.CaptureRenderedFrame()) dragFrame!.Save(Path.Combine(output, "layer-drag.png"), PngBitmapEncoderOptions.Default);
+        window.MouseUp(end, MouseButton.Left);
         Require(vm.Layers[1].Id == firstId, "Dragging layer card did not reorder layers.");
         vm.Session.Undo(); Require(vm.Layers[0].Id == firstId, "Reorder undo did not restore layers.");
+        Dispatcher.UIThread.RunJobs(); using var refreshed = window.CaptureRenderedFrame();
+        card = window.FindControl<LayerList>("LayersList")!.GetVisualDescendants().OfType<SliceCard>().First(x => (x.DataContext as SliceCardViewModel)?.Id == firstId);
+        start = card.TranslatePoint(new Point(7, 18), window)!.Value;
+        window.MouseDown(start, MouseButton.Left); window.MouseMove(start + new Point(0, 35), RawInputModifiers.LeftMouseButton);
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        window.MouseUp(start + new Point(0, 35), MouseButton.Left);
+        Require(vm.Layers[0].Id == firstId && card.Opacity == 1, "Escape must restore the card and cancel reordering.");
+        Require(!overlay.Children.Any(x => x.Name == "LayerInsertionIndicator"), "Insertion line must disappear after cancellation.");
     }
     private static void TestCanvasGestures()
     {

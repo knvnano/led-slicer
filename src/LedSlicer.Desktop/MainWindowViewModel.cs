@@ -48,5 +48,9 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
         ErrorNeedsSettings = exception is MediaToolUnavailableException;
         log.Write("ERROR", exception.Message, exception);
     }
-    public void Dispose() { _disposed = true; log.Added -= LogAdded; PausePlayback(); _exportCancellation?.Cancel(); Session.Changed -= RefreshProject; PreviewBitmap?.Dispose(); }
+    public void Dispose()
+    {
+        _disposed = true; log.Added -= LogAdded; PausePlayback(); _exportCancellation?.Cancel(); Session.Changed -= RefreshProject;
+        var bitmap = PreviewBitmap; PreviewBitmap = null; bitmap?.Dispose();
+    }
 }

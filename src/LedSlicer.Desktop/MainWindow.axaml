@@ -116,6 +116,7 @@
       <TabItem Header="ⓘ   О программе"><ScrollViewer><Border Classes="card"><StackPanel Spacing="16"><TextBlock Text="Led Slicer" Classes="heading" /><TextBlock Text="Студия подготовки контента для LED-экранов" FontSize="18" /><TextBlock Text="{Binding VersionInfo}" Classes="muted" /><TextBlock Text="Windows / Linux / macOS" Classes="muted" /><TextBlock Text="Точное вырезание областей и свободная компоновка на выходном холсте. Обработка медиа — FFmpeg." Classes="muted" /><TextBlock Text="{Binding ToolsInfo}" Classes="muted" /><Button Content="Проверить версию движка" Command="{Binding CheckToolsCommand}" HorizontalAlignment="Left" /><TextBlock Text="Компоненты: Avalonia — MIT; .NET и CommunityToolkit.Mvvm — MIT; log4net — Apache 2.0. FFmpeg подключается отдельно; лицензия зависит от выбранной сборки и кодеков. Уведомления о компонентах — THIRD_PARTY_NOTICES.md в поставке." Classes="muted" /></StackPanel></Border></ScrollViewer></TabItem>
     </TabControl>
     <Border Grid.Row="3" Background="#151A22" Padding="24,8"><TextBlock x:Name="StatusText" Text="{Binding Status}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" /></Border>
+    <Canvas x:Name="LayerDragOverlay" Grid.RowSpan="4" ZIndex="1000" IsHitTestVisible="False" />
   </Grid>
 </Window>
 
