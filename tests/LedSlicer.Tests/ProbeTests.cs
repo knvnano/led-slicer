@@ -5,6 +5,12 @@ namespace LedSlicer.Tests;
 
 public class ProbeTests
 {
+    [Theory] [InlineData(5616, 468)] [InlineData(100, 1000000)] [InlineData(32768, 3000)]
+    public void PreviewBoundsBothDimensions(int width, int height)
+    {
+        var size = PreviewGeometry.Fit(width, height, 1600);
+        Assert.InRange(size.Width, 1, 1600); Assert.InRange(size.Height, 1, 2160);
+    }
     [Fact] public void RotatedVideoUsesDisplayedDimensionsAndRetainsFractionalFps()
     {
         var source = MediaService.ParseProbe("input.mp4", """

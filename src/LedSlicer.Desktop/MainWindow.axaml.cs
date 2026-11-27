@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Input.Platform;
+using Avalonia.Input;
+using Avalonia.Layout;
 
 namespace LedSlicer.Desktop;
 
@@ -14,6 +16,9 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         viewModel.Initialize();
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DropEvent, OnMediaDrop);
+        Closing += OnClosing;
         viewModel.AnimationsChanged += ApplyAnimations;
         Opened += (_, _) => ApplyAnimations(viewModel.Animations);
         SourceCanvas.SliceSelected += viewModel.SelectSlice;
@@ -23,6 +28,7 @@ public partial class MainWindow : Window
         SourceCanvas.RegionCreated += viewModel.CreateSlice;
         KeyDown += (_, e) =>
         {
+            if (viewModel.IsBusy) return;
             if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) && e.Key == Avalonia.Input.Key.Z) { viewModel.Session.Undo(); e.Handled = true; }
             if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) && e.Key == Avalonia.Input.Key.Y) { viewModel.Session.Redo(); e.Handled = true; }
         };
@@ -45,11 +51,13 @@ public partial class MainWindow : Window
     }
     private async void OpenProject(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
+        if (!await ConfirmDiscardAsync()) return;
         var files = await StorageProvider.OpenFilePickerAsync(new() { Title = "Открыть проект", FileTypeFilter = [new("Led Slicer") { Patterns = ["*.ledslicer.json", "*.json"] }] });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await RunAsync(() => _viewModel.LoadProjectAsync(path));
     }
     private async void OpenMedia(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
+        if (!await ConfirmDiscardAsync()) return;
         var files = await StorageProvider.OpenFilePickerAsync(new() { Title = "Открыть фото или видео", AllowMultiple = false });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await RunAsync(() => _viewModel.ImportAsync(path));
     }
@@ -61,10 +69,50 @@ public partial class MainWindow : Window
         catch (Exception ex) { _viewModel.ReportError(ex); }
         finally { _viewModel.IsBusy = false; }
     }
+    private async void RelinkSource(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = "Найти исходник с прежним разрешением" });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await RunAsync(() => _viewModel.RelinkSourceAsync(path));
+    }
+    private async void OnMediaDrop(object? sender, DragEventArgs e)
+    {
+        var path = e.DataTransfer.TryGetFiles()?.FirstOrDefault()?.TryGetLocalPath();
+        if (path is null || !await ConfirmDiscardAsync()) return;
+        await RunAsync(() => path.EndsWith(".ledslicer.json", StringComparison.OrdinalIgnoreCase) ? _viewModel.LoadProjectAsync(path) : _viewModel.ImportAsync(path));
+        e.Handled = true;
+    }
+    private bool _allowClose;
+    private bool _confirmingClose;
+    private async void OnClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_allowClose || (!_viewModel.Session.IsDirty && !_viewModel.IsExporting)) return;
+        e.Cancel = true;
+        if (_confirmingClose) return;
+        _confirmingClose = true;
+        try
+        {
+            if (!await ConfirmDiscardAsync(_viewModel.IsExporting ? "Экспорт ещё выполняется. Отменить его и закрыть приложение?" : null)) return;
+            _viewModel.CancelExportCommand.Execute(null);
+            while (_viewModel.IsExporting) await Task.Delay(50);
+            _allowClose = true; Close();
+        }
+        finally { _confirmingClose = false; }
+    }
+    private async Task<bool> ConfirmDiscardAsync(string? message = null)
+    {
+        if (message is null && !_viewModel.Session.IsDirty) return true;
+        var dialog = new Window { Title = "Led Slicer", Width = 460, Height = 210, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var cancel = new Button { Content = "Вернуться", HorizontalAlignment = HorizontalAlignment.Right };
+        var proceed = new Button { Content = "Продолжить без сохранения", HorizontalAlignment = HorizontalAlignment.Right };
+        cancel.Click += (_, _) => dialog.Close(false); proceed.Click += (_, _) => dialog.Close(true);
+        dialog.Content = new StackPanel { Margin = new Avalonia.Thickness(24), Spacing = 16, Children =
+            { new TextBlock { Text = message ?? "В проекте есть несохранённые изменения. Продолжить без сохранения?", TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, proceed } } } };
+        return await dialog.ShowDialog<bool>(this);
+    }
     private void ApplyAnimations(bool enabled)
     {
-        foreach (var presenter in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Navigation).OfType<Avalonia.Controls.Presenters.ContentPresenter>())
-            presenter.Transitions = enabled ? new Avalonia.Animation.Transitions { new Avalonia.Animation.BrushTransition { Property = Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, Duration = TimeSpan.FromMilliseconds(180) } } : null;
+        Classes.Set("animate", enabled);
     }
     private async void PickTool(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

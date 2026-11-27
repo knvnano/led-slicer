@@ -23,9 +23,9 @@ public sealed class ProjectSession
         Changed?.Invoke();
     }
 
-    public void Reset(SlicerProject project)
+    public void Reset(SlicerProject project, bool isDirty = false)
     {
-        Current = Copy(project); _undo.Clear(); _redo.Clear(); IsDirty = false; Changed?.Invoke();
+        Current = Copy(project); _undo.Clear(); _redo.Clear(); IsDirty = isDirty; Changed?.Invoke();
     }
     public void MarkSaved() { IsDirty = false; Changed?.Invoke(); }
     public void Undo()

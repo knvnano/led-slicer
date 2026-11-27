@@ -22,10 +22,10 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
         using var stream = new MemoryStream(bytes);
         var bitmap = new Bitmap(stream);
         ReplacePreview(bitmap);
-        Session.Apply(new SlicerProject { Source = source, Name = Path.GetFileNameWithoutExtension(path),
+        Session.Reset(new SlicerProject { Source = source, Name = Path.GetFileNameWithoutExtension(path),
             CanvasWidth = source.Width, CanvasHeight = source.Height,
             Export = new(source.IsImage ? ExportProfile.Png : ExportProfile.H264),
-            Slices = [Slice.Create("A", new(0, 0, source.Width, source.Height), 0, 0)] });
+            Slices = [Slice.Create("A", new(0, 0, source.Width, source.Height), 0, 0)] }, true);
         SourceInfo = $"{Path.GetFileName(path)} · {source.Width} × {source.Height} · {(source.IsImage ? "Фото" : $"{source.DurationSeconds:0.0} с")}";
         Status = "Исходник загружен без масштабирования. Предпросмотр может быть уменьшен.";
         UpdateTimeline();

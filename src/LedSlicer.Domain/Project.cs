@@ -8,7 +8,7 @@ public readonly record struct PixelRect(int X, int Y, int Width, int Height)
 
 public sealed record MediaSource(string Path, int Width, int Height, double DurationSeconds = 0,
     double FramesPerSecond = 0, bool IsImage = true, bool HasAudio = false, string AudioCodec = "",
-    int Rotation = 0, string SampleAspectRatio = "1:1");
+    int Rotation = 0, string SampleAspectRatio = "1:1", int BitDepth = 8, string ColorTransfer = "");
 
 public sealed record Slice(Guid Id, string Name, PixelRect Source, PixelRect Destination,
     bool AllowScaling = false, bool Locked = false)

@@ -23,6 +23,8 @@ public sealed class JsonProjectStore : IProjectStore
         if (project.SchemaVersion != 1) throw new InvalidDataException("Версия проекта не поддерживается этой версией Led Slicer.");
         if (project.Slices is null || project.Export is null || project.Slices.Any(x => x is null))
             throw new InvalidDataException("Повреждена структура проекта.");
+        if (project.Slices.Length > 128 || project.Source is { } media && (string.IsNullOrWhiteSpace(media.Path) || media.Width < 1 || media.Height < 1 || (long)media.Width * media.Height > 100_000_000))
+            throw new InvalidDataException("Недопустимые размеры исходника или число фрагментов.");
         if (project.Source is { } source)
             project = project with { Source = source with { Path = Path.GetFullPath(source.Path, Path.GetDirectoryName(Path.GetFullPath(path))!) } };
         return project;

@@ -130,7 +130,13 @@ public partial class MainWindowViewModel
         var project = await store.LoadAsync(path);
         if (project.Source is { } source)
         {
-            if (!File.Exists(source.Path)) throw new FileNotFoundException("Исходник проекта не найден. Верните файл на прежнее место или используйте «Заменить исходник».", source.Path);
+            if (!File.Exists(source.Path))
+            {
+                var old = PreviewBitmap; PreviewBitmap = null; old?.Dispose();
+                Session.Reset(project); UpdateTimeline(); SourceInfo = "Исходник не найден: " + source.Path;
+                Status = "Проект открыт. Нажмите «Найти исходник», чтобы восстановить связь.";
+                return;
+            }
             var actual = await probe.ProbeAsync(source.Path);
             if (actual.Width != source.Width || actual.Height != source.Height)
                 throw new InvalidDataException("Размеры исходника изменились. Откройте его как новый источник.");
@@ -143,5 +149,17 @@ public partial class MainWindowViewModel
         Session.Reset(project); ProfileIndex = (int)project.Export.Profile; Quality = project.Export.Quality;
         OutputFps = project.Export.FramesPerSecond; AudioIndex = (int)project.Export.Audio;
         UpdateTimeline(); Status = "Проект загружен.";
+    }
+    public async Task RelinkSourceAsync(string path)
+    {
+        var actual = await probe.ProbeAsync(path);
+        if (Project.Source is not { } previous || actual.Width != previous.Width || actual.Height != previous.Height)
+            throw new InvalidDataException("Новый файл должен иметь те же размеры, что исходник проекта.");
+        PausePlayback();
+        var bytes = await preview.GetFrameAsync(actual, 0);
+        using var stream = new MemoryStream(bytes); ReplacePreview(new Avalonia.Media.Imaging.Bitmap(stream));
+        Session.Reset(Project with { Source = actual }, true); UpdateTimeline();
+        SourceInfo = $"{Path.GetFileName(path)} · {actual.Width} × {actual.Height}";
+        Status = "Связь с исходником восстановлена.";
     }
 }

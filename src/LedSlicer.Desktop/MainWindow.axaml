@@ -13,12 +13,13 @@
     </Border>
     <TabControl x:Name="Navigation" Grid.Row="1" TabStripPlacement="Left" Padding="24" Background="#101318">
       <TabItem Header="▧   Редактор">
-        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14" IsEnabled="{Binding !IsBusy}">
           <Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Text="Рабочее пространство" Classes="heading" /><TextBlock Text="{Binding SourceInfo}" Classes="muted" Margin="0,6,0,0" /></StackPanel><Button Grid.Column="1" Content="↗ Экспорт" Click="GoExport" Classes="primary" VerticalAlignment="Center" /></Grid>
           <WrapPanel Grid.Row="1" Orientation="Horizontal">
             <Button Content="＋ Открыть медиа" Click="OpenMedia" Margin="0,0,8,8" />
             <Button Content="Открыть проект" Click="OpenProject" Margin="0,0,8,8" />
             <Button Content="Сохранить проект" Click="SaveProject" Margin="0,0,8,8" />
+            <Button Content="Найти исходник" Click="RelinkSource" Margin="0,0,8,8" />
             <Button Content="↶" Command="{Binding UndoCommand}" ToolTip.Tip="Отменить · Ctrl+Z" Margin="0,0,8,8" />
             <Button Content="↷" Command="{Binding RedoCommand}" ToolTip.Tip="Повторить · Ctrl+Y" Margin="0,0,8,8" />
             <Button Content="Вписать виды" Click="FitViews" Margin="0,0,8,8" />
@@ -48,7 +49,7 @@
                   <TextBlock Text="Холст" FontWeight="SemiBold" />
                   <Grid ColumnDefinitions="*,*" ColumnSpacing="8"><NumericUpDown Value="{Binding CanvasWidth}" Minimum="1" Maximum="32768" FormatString="0" ToolTip.Tip="Ширина холста" /><NumericUpDown Grid.Column="1" Value="{Binding CanvasHeight}" Minimum="1" Maximum="32768" FormatString="0" ToolTip.Tip="Высота холста" /></Grid>
                   <Button Content="Применить размер" Command="{Binding ApplyCanvasCommand}" HorizontalAlignment="Stretch" />
-                  <Grid ColumnDefinitions="72,*" ColumnSpacing="8"><NumericUpDown Value="{Binding SplitCount}" Minimum="1" Maximum="128" FormatString="0" /><Button Grid.Column="1" Content="Равные части ↓" Command="{Binding EqualSplitCommand}" /></Grid>
+                  <Grid ColumnDefinitions="72,*" ColumnSpacing="8"><NumericUpDown Value="{Binding SplitCount}" Minimum="1" Maximum="128" FormatString="0" ShowButtonSpinner="False" /><Button Grid.Column="1" Content="Равные части ↓" Command="{Binding EqualSplitCommand}" /></Grid>
                   <Button Content="Пресет 5616 → 2496" Command="{Binding LedPresetCommand}" HorizontalAlignment="Stretch" />
                 </StackPanel></Border>
                 <Border Classes="card" Padding="14"><StackPanel Spacing="8">

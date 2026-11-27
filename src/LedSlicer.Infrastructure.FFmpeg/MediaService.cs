@@ -49,15 +49,24 @@ public sealed partial class MediaService(ISettingsService settings, ProcessRunne
         var ext = Path.GetExtension(path).ToLowerInvariant();
         var image = new[] { ".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp" }.Contains(ext)
             && (duration <= 0 || Text(stream, "nb_frames") == "1");
+        var bitDepth = (int)Number(Text(stream, "bits_per_raw_sample"));
+        if (bitDepth <= 0)
+        {
+            var pixelFormat = Text(stream, "pix_fmt");
+            var match = System.Text.RegularExpressions.Regex.Match(pixelFormat, @"(?:p|gray|rgb|bgr|rgba|bgra)(9|10|12|14|16|48|64)(?:le|be)?$");
+            bitDepth = match.Success ? int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : 8;
+            if (bitDepth is 48 or 64) bitDepth = 16;
+        }
         return new(path, width, height, image ? 0 : duration, fps, image,
-            audio.ValueKind != JsonValueKind.Undefined, Text(audio, "codec_name"), rotation, Text(stream, "sample_aspect_ratio"));
+            audio.ValueKind != JsonValueKind.Undefined, Text(audio, "codec_name"), rotation, Text(stream, "sample_aspect_ratio"), bitDepth, Text(stream, "color_transfer"));
     }
     public async Task<byte[]> GetFrameAsync(MediaSource source, double seconds, CancellationToken cancellationToken = default)
     {
+        var size = PreviewGeometry.Fit(source.Width, source.Height, settings.Current.PreviewMaxWidth);
         var args = new List<string> { "-v", "error", "-nostdin" };
         if (!source.IsImage) args.AddRange(["-ss", Math.Max(0, seconds).ToString("0.######", CultureInfo.InvariantCulture)]);
         args.AddRange(["-i", source.Path, "-map", "0:V:0", "-frames:v", "1", "-vf",
-            $"scale=w='min({settings.Current.PreviewMaxWidth},iw)':h=-1,setsar=1", "-f", "image2pipe", "-c:v", "png", "pipe:1"]);
+            $"scale={size.Width}:{size.Height},setsar=1", "-f", "image2pipe", "-c:v", "png", "pipe:1"]);
         return await runner.RunAsync(settings.Current.FfmpegPath, args, cancellationToken);
     }
     private static string Text(JsonElement element, string name) => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) ? value.ToString() : "";

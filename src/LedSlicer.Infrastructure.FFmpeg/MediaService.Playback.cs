@@ -14,8 +14,8 @@ public sealed partial class MediaService
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         const int previewFps = 12;
-        var width = Math.Min(source.Width, settings.Current.PreviewMaxWidth);
-        var height = Math.Max(1, (int)Math.Round((double)source.Height * width / source.Width));
+        cancellationToken.ThrowIfCancellationRequested();
+        var (width, height) = PreviewGeometry.Fit(source.Width, source.Height, settings.Current.PreviewMaxWidth);
         var start = new ProcessStartInfo(settings.Current.FfmpegPath) { UseShellExecute = false,
             CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var arg in new[] { "-v", "error", "-nostdin", "-ss", seconds.ToString("0.######", CultureInfo.InvariantCulture),

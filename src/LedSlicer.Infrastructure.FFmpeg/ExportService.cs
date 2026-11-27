@@ -13,6 +13,10 @@ public sealed class ExportService(ISettingsService settings, ProcessRunner runne
         project = project with { Slices = project.Slices.ToArray() };
         var filter = composition.BuildFilter(project);
         var source = project.Source!;
+        if (source.ColorTransfer is "smpte2084" or "arib-std-b67")
+            throw new InvalidOperationException("Эта версия поддерживает SDR. Для HDR сначала требуется явное преобразование в SDR.");
+        if (source.BitDepth > 8 && project.Export.Profile is ExportProfile.Png or ExportProfile.Ffv1)
+            throw new InvalidOperationException("Точный режим этой версии рассчитан на 8 бит на канал. Исходник имеет большую глубину цвета.");
         if (!File.Exists(source.Path)) throw new FileNotFoundException("Исходник не найден.", source.Path);
         destination = Path.GetFullPath(destination);
         if (string.Equals(Path.GetFullPath(source.Path), destination, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))

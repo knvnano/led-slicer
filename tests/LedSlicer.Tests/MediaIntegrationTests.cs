@@ -65,6 +65,113 @@ public class MediaIntegrationTests : IDisposable
     }
     public void Dispose() => Directory.Delete(_directory, true);
 
+    [Fact] public async Task DeepColorAndHdrAreNotSilentlyConvertedInExactMode()
+    {
+        var project = SlicerProject.LedPreset(new("source.png", 5616, 468, BitDepth: 16));
+        var service = new ExportService(_settings, _runner, new CompositionService());
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.ExportAsync(project, FilePath("deep.png")));
+        Assert.Contains("8 бит", error.Message);
+        project = project with { Source = project.Source! with { BitDepth = 8, ColorTransfer = "smpte2084" } };
+        error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.ExportAsync(project, FilePath("hdr.png")));
+        Assert.Contains("HDR", error.Message);
+    }
+    [Fact] [Trait("Category", "Integration")]
+    public async Task AlphaCompositesOverOpaqueBlack()
+    {
+        var raw = FilePath("alpha.rgba"); await File.WriteAllBytesAsync(raw, [255, 0, 0, 128, 0, 255, 0, 255, 0, 0, 255, 0]);
+        var source = FilePath("alpha.png");
+        await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-f", "rawvideo", "-pixel_format", "rgba", "-video_size", "3x1", "-i", raw, "-frames:v", "1", source]);
+        var project = new SlicerProject { Source = new(source, 3, 1), CanvasWidth = 5, CanvasHeight = 3, Slices = [Slice.Create("A", new(0, 0, 3, 1), 1, 1)] };
+        var output = FilePath("alpha-output.png"); await new ExportService(_settings, _runner, new CompositionService()).ExportAsync(project, output);
+        var rgb = await DecodeRgb(output); var expected = new byte[5 * 3 * 3]; expected[(5 + 1) * 3] = 128; expected[(5 + 2) * 3 + 1] = 255;
+        Assert.Equal(expected, rgb);
+    }
+    [Fact] [Trait("Category", "Integration")]
+    public async Task RotatedVideoMatchesTheDisplayedSourceFrame()
+    {
+        var basic = FilePath("rotation-base.mp4"); var path = FilePath("rotated.mp4");
+        await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=64x32:rate=5:duration=1", "-c:v", "libx264", "-pix_fmt", "yuv420p", basic]);
+        await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-display_rotation", "90", "-i", basic, "-c", "copy", path]);
+        var source = await new MediaService(_settings, _runner).ProbeAsync(path); Assert.Equal(32, source.Width); Assert.Equal(64, source.Height);
+        var project = new SlicerProject { Source = source, CanvasWidth = 32, CanvasHeight = 64, Export = new(ExportProfile.Ffv1), Slices = [Slice.Create("A", new(0, 0, 32, 64), 0, 0)] };
+        var output = FilePath("rotated-output.mkv"); await new ExportService(_settings, _runner, new CompositionService()).ExportAsync(project, output);
+        Assert.Equal(await DecodeRgb(path), await DecodeRgb(output));
+    }
+
+    [Theory] [InlineData(1)] [InlineData(3)] [InlineData(10)] [Trait("Category", "Integration")]
+    public async Task ArbitrarySliceCountPreservesPixels(int count)
+    {
+        var (path, original) = await CreateImage(30, 6);
+        var width = 30 / count;
+        var slices = Enumerable.Range(0, count).Select(i => Slice.Create(i.ToString(), new(i * width, 0, width, 6), 0, i * 6)).ToArray();
+        var project = new SlicerProject { Source = new(path, 30, 6), CanvasWidth = width, CanvasHeight = count * 6, Slices = slices };
+        var output = FilePath("slices.png"); await new ExportService(_settings, _runner, new CompositionService()).ExportAsync(project, output);
+        var expected = new byte[original.Length];
+        foreach (var slice in slices) for (var y = 0; y < 6; y++)
+            Buffer.BlockCopy(original, (y * 30 + slice.Source.X) * 3, expected, (slice.Destination.Y + y) * width * 3, width * 3);
+        Assert.Equal(expected, await DecodeRgb(output));
+    }
+
+    [Fact] [Trait("Category", "Integration")]
+    public async Task VfrTimestampsArePreserved()
+    {
+        var path = FilePath("vfr-source.mkv");
+        await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=64x32:rate=5:duration=1",
+            "-vf", "setpts=if(lt(N\\,3)\\,N/(5*TB)\\,(N+2)/(5*TB))", "-fps_mode", "vfr", "-c:v", "ffv1", path]);
+        var source = await new MediaService(_settings, _runner).ProbeAsync(path);
+        var project = new SlicerProject { Source = source, CanvasWidth = 64, CanvasHeight = 32, Export = new(ExportProfile.Ffv1), Slices = [Slice.Create("A", new(0, 0, 64, 32), 0, 0)] };
+        var output = FilePath("vfr-output.mkv"); await new ExportService(_settings, _runner, new CompositionService()).ExportAsync(project, output);
+        var originalPts = await _runner.RunAsync(_settings.Current.FfprobePath, ["-v", "error", "-select_streams", "v:0", "-show_entries", "frame=best_effort_timestamp_time", "-of", "csv=p=0", path]);
+        var actualPts = await _runner.RunAsync(_settings.Current.FfprobePath, ["-v", "error", "-select_streams", "v:0", "-show_entries", "frame=best_effort_timestamp_time", "-of", "csv=p=0", output]);
+        Assert.Equal(originalPts, actualPts);
+    }
+
+    [Fact] [Trait("Category", "Integration")]
+    public async Task CancelledExportDoesNotPublishOrLeaveTemporaryFile()
+    {
+        var path = FilePath("cancel-source.mkv");
+        await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=64x32:rate=30:duration=2", "-c:v", "ffv1", path]);
+        var source = await new MediaService(_settings, _runner).ProbeAsync(path);
+        var project = new SlicerProject { Source = source, CanvasWidth = 64, CanvasHeight = 32,
+            Export = new(ExportProfile.H264), Slices = [Slice.Create("A", new(0, 0, 64, 32), 0, 0)] };
+        using var cancellation = new CancellationTokenSource();
+        var progress = new ImmediateProgress(_ => cancellation.Cancel());
+        var output = FilePath("cancel-output.mp4");
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new ExportService(_settings, _runner, new CompositionService()).ExportAsync(project, output, progress, cancellation.Token));
+        Assert.False(File.Exists(output)); Assert.Empty(Directory.GetFiles(_directory, ".ledslicer-*"));
+    }
+    private sealed class ImmediateProgress(Action<ExportProgress> action) : IProgress<ExportProgress>
+    { public void Report(ExportProgress value) => action(value); }
+
+    [Fact] [Trait("Category", "Integration")]
+    public async Task ProcessCancellationAndOutputLimitTerminateDecoder()
+    {
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _runner.RunAsync(_settings.Current.FfmpegPath,
+            ["-v", "error", "-re", "-f", "lavfi", "-i", "testsrc=size=64x32:rate=30", "-f", "null", "-"], cancellation.Token));
+        await Assert.ThrowsAsync<InvalidDataException>(() => _runner.RunAsync(_settings.Current.FfmpegPath,
+            ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=64x32:rate=30", "-frames:v", "1", "-f", "rawvideo", "pipe:1"], maxOutputBytes: 16));
+    }
+    [Fact] [Trait("Category", "Integration")]
+    public async Task ExportProtectsSourceAndExistingDestination()
+    {
+        var (path, _) = await CreateImage(19, 11);
+        var project = new SlicerProject { Source = new(path, 19, 11), CanvasWidth = 19, CanvasHeight = 11,
+            Slices = [Slice.Create("A", new(0, 0, 19, 11), 0, 0)] };
+        var service = new ExportService(_settings, _runner, new CompositionService());
+        var original = await File.ReadAllBytesAsync(path);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ExportAsync(project, path));
+        Assert.Equal(original, await File.ReadAllBytesAsync(path));
+        var output = FilePath("existing.png"); await File.WriteAllTextAsync(output, "keep");
+        await Assert.ThrowsAsync<IOException>(() => service.ExportAsync(project, output));
+        Assert.Equal("keep", await File.ReadAllTextAsync(output));
+    }
+    [Fact] public async Task MissingFfmpegHasActionableError()
+    {
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => _runner.RunAsync(FilePath("missing-ffmpeg"), ["-version"]));
+        Assert.Contains("настройках", error.Message);
+    }
+
     [Theory] [InlineData(ExportProfile.Ffv1, ".mkv")] [InlineData(ExportProfile.H264, ".mp4")]
     [Trait("Category", "Integration")]
     public async Task VideoExportPreservesDurationAudioAndLosslessPixels(ExportProfile profile, string extension)
