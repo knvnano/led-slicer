@@ -125,6 +125,7 @@ public partial class MainWindowViewModel
     [RelayCommand] private void Redo() => Session.Redo();
     public async Task LoadProjectAsync(string path)
     {
+        PausePlayback();
         var project = await store.LoadAsync(path);
         if (project.Source is { } source)
         {
@@ -134,10 +135,10 @@ public partial class MainWindowViewModel
                 throw new InvalidDataException("Размеры исходника изменились. Откройте его как новый источник.");
             var bytes = await preview.GetFrameAsync(actual, 0);
             using var stream = new MemoryStream(bytes); var bitmap = new Avalonia.Media.Imaging.Bitmap(stream);
-            PreviewBitmap?.Dispose(); PreviewBitmap = bitmap;
+            ReplacePreview(bitmap);
             SourceInfo = $"{Path.GetFileName(actual.Path)} · {actual.Width} × {actual.Height}";
             project = project with { Source = actual };
         }
-        Session.Reset(project); Status = "Проект загружен.";
+        Session.Reset(project); UpdateTimeline(); Status = "Проект загружен.";
     }
 }

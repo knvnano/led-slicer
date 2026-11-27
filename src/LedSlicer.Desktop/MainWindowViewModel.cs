@@ -16,18 +16,20 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
     [ObservableProperty] private string _sourceInfo = "Исходник не загружен";
     public async Task ImportAsync(string path)
     {
+        PausePlayback();
         var source = await probe.ProbeAsync(path);
         var bytes = await preview.GetFrameAsync(source, 0);
         using var stream = new MemoryStream(bytes);
         var bitmap = new Bitmap(stream);
-        PreviewBitmap?.Dispose(); PreviewBitmap = bitmap;
+        ReplacePreview(bitmap);
         Session.Apply(new SlicerProject { Source = source, Name = Path.GetFileNameWithoutExtension(path),
             CanvasWidth = source.Width, CanvasHeight = source.Height,
             Export = new(source.IsImage ? ExportProfile.Png : ExportProfile.H264),
             Slices = [Slice.Create("A", new(0, 0, source.Width, source.Height), 0, 0)] });
         SourceInfo = $"{Path.GetFileName(path)} · {source.Width} × {source.Height} · {(source.IsImage ? "Фото" : $"{source.DurationSeconds:0.0} с")}";
         Status = "Исходник загружен без масштабирования. Предпросмотр может быть уменьшен.";
+        UpdateTimeline();
     }
     public Task SaveAsync(string path) => store.SaveAsync(path, Session.Current);
-    public void Dispose() { Session.Changed -= RefreshProject; PreviewBitmap?.Dispose(); }
+    public void Dispose() { PausePlayback(); _exportCancellation?.Cancel(); Session.Changed -= RefreshProject; PreviewBitmap?.Dispose(); }
 }

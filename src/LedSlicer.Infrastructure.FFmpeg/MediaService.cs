@@ -6,7 +6,7 @@ using LedSlicer.Domain;
 
 namespace LedSlicer.Infrastructure.FFmpeg;
 
-public sealed class MediaService(ISettingsService settings, ProcessRunner runner) : IMediaProbeService, IPreviewService
+public sealed partial class MediaService(ISettingsService settings, ProcessRunner runner) : IMediaProbeService, IPreviewService
 {
     public async Task<ToolInfo> CheckToolsAsync(CancellationToken cancellationToken = default)
     {

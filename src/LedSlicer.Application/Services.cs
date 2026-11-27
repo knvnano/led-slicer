@@ -26,7 +26,9 @@ public interface IMediaProbeService
 public interface IPreviewService
 {
     Task<byte[]> GetFrameAsync(MediaSource source, double seconds, CancellationToken cancellationToken = default);
+    IAsyncEnumerable<PreviewFrame> StreamAsync(MediaSource source, double seconds, CancellationToken cancellationToken = default);
 }
+public sealed record PreviewFrame(int Width, int Height, double Seconds, byte[] Bgra);
 
 public interface ICompositionService { string BuildFilter(SlicerProject project); }
 public sealed record ExportProgress(double Fraction, double Seconds, string Speed);

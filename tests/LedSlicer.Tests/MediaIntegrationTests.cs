@@ -64,4 +64,25 @@ public class MediaIntegrationTests : IDisposable
         Assert.Equal(expected, actual);
     }
     public void Dispose() => Directory.Delete(_directory, true);
+
+    [Fact] [Trait("Category", "Integration")]
+    public async Task PlaybackStreamsBoundedFramesAndCancels()
+    {
+        var path = FilePath("preview.mkv");
+        await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i",
+            "testsrc=size=64x32:rate=5:duration=1", "-c:v", "ffv1", "-pix_fmt", "bgr0", path]);
+        var service = new MediaService(_settings, _runner);
+        var source = await service.ProbeAsync(path);
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var count = 0;
+        await foreach (var frame in service.StreamAsync(source, 0, cancellation.Token))
+        {
+            Assert.Equal(64 * 32 * 4, frame.Bgra.Length);
+            if (++count == 2) break;
+        }
+        Assert.Equal(2, count);
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        { await foreach (var _ in service.StreamAsync(source, 0, cancellation.Token)) { } });
+    }
 }

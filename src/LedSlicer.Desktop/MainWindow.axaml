@@ -35,7 +35,11 @@
               </Border>
               <StackPanel Grid.Row="4" Spacing="8">
                 <TextBlock Text="Колёсико — масштаб · средняя кнопка — перемещение вида · стрелки — 1 px · двойной щелчок — вписать" Classes="muted" FontSize="11" />
-                <Border x:Name="PlaybackPanel" />
+                <Grid x:Name="PlaybackPanel" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" IsVisible="{Binding IsVideo}">
+                  <Button Content="{Binding PlayLabel}" Command="{Binding TogglePlaybackCommand}" />
+                  <Slider Grid.Column="1" Minimum="0" Maximum="{Binding Duration}" Value="{Binding PlaybackPosition}" />
+                  <TextBlock Grid.Column="2" Text="{Binding TimeLabel}" VerticalAlignment="Center" FontSize="11" Classes="muted" />
+                </Grid>
               </StackPanel>
             </Grid>
             <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
