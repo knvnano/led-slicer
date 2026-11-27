@@ -24,6 +24,7 @@ public partial class MainWindowViewModel
         if (IsExporting) return;
         var snapshot = Project with { Slices = [.. Project.Slices], Export = CurrentExportOptions };
         IsExporting = true; ExportPercent = 0; ExportStatus = "Обработка…";
+        log.Write("INFO", $"Экспорт {snapshot.Export.Profile} → {path}");
         using var cancellation = new CancellationTokenSource(); _exportCancellation = cancellation;
         try
         {
@@ -37,9 +38,10 @@ public partial class MainWindowViewModel
             }), cancellation.Token);
             ExportPercent = 100;
             ExportStatus = $"Готово: {path}"; Status = "Экспорт завершён.";
+            log.Write("INFO", ExportStatus);
         }
-        catch (OperationCanceledException) { ExportStatus = "Экспорт отменён. Итоговый файл не создан."; }
-        catch (Exception ex) { ExportStatus = ex.Message; Status = "Не удалось выполнить экспорт."; }
+        catch (OperationCanceledException) { ExportStatus = "Экспорт отменён. Итоговый файл не создан."; log.Write("INFO", ExportStatus); }
+        catch (Exception ex) { ExportStatus = ex.Message; ReportError(ex); }
         finally { _exportCancellation = null; IsExporting = false; }
     }
     [RelayCommand] private void CancelExport() => _exportCancellation?.Cancel();

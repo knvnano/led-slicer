@@ -6,7 +6,7 @@ using LedSlicer.Domain;
 namespace LedSlicer.Desktop;
 
 public partial class MainWindowViewModel(ProjectSession session, IMediaProbeService probe,
-    IPreviewService preview, IProjectStore store, ISettingsService settings, IExportService exporter) : ObservableObject, IDisposable
+    IPreviewService preview, IProjectStore store, ISettingsService settings, IExportService exporter, ILogFeed log) : ObservableObject, IDisposable
 {
     public ProjectSession Session { get; } = session;
     public ISettingsService Settings { get; } = settings;
@@ -30,7 +30,9 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
         Status = "Исходник загружен без масштабирования. Предпросмотр может быть уменьшен.";
         UpdateTimeline();
         ProfileIndex = (int)Session.Current.Export.Profile;
+        log.Write("INFO", $"Загружен исходник: {path}, {source.Width}×{source.Height}");
     }
     public Task SaveAsync(string path) => store.SaveAsync(path, Session.Current with { Export = CurrentExportOptions });
-    public void Dispose() { PausePlayback(); _exportCancellation?.Cancel(); Session.Changed -= RefreshProject; PreviewBitmap?.Dispose(); }
+    public void ReportError(Exception exception) { Status = exception.Message; log.Write("ERROR", exception.Message, exception); }
+    public void Dispose() { _disposed = true; log.Added -= LogAdded; PausePlayback(); _exportCancellation?.Cancel(); Session.Changed -= RefreshProject; PreviewBitmap?.Dispose(); }
 }

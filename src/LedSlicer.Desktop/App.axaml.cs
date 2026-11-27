@@ -20,6 +20,7 @@ public partial class App : Avalonia.Application
             _services = new ServiceCollection()
                 .AddSingleton<ProjectSession>().AddSingleton<IProjectStore, JsonProjectStore>()
                 .AddSingleton<ISettingsService>(_ => new SettingsService())
+                .AddSingleton<ILogFeed>(_ => new LogFeed())
                 .AddSingleton<ProcessRunner>().AddSingleton<MediaService>()
                 .AddSingleton<IMediaProbeService>(x => x.GetRequiredService<MediaService>())
                 .AddSingleton<IPreviewService>(x => x.GetRequiredService<MediaService>())

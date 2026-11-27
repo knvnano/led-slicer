@@ -29,6 +29,7 @@ public partial class MainWindowViewModel
     public void Initialize()
     {
         Session.Changed += RefreshProject; RefreshProject();
+        InitializeSettings(); log.Added += LogAdded; RefreshLogs();
     }
     private void RefreshProject()
     {

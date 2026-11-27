@@ -1,15 +1,17 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
+using LedSlicer.Application;
 
 namespace LedSlicer.Infrastructure.FFmpeg;
 
-public sealed class ProcessRunner
+public sealed class ProcessRunner(ILogFeed? log = null)
 {
     public async Task<byte[]> RunAsync(string executable, IEnumerable<string> arguments,
         CancellationToken cancellationToken = default, Action<string>? outputLine = null, int maxOutputBytes = 32_000_000)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        log?.Write("DEBUG", $"Запуск {Path.GetFileName(executable)}");
         var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true, StandardErrorEncoding = Encoding.UTF8 };
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
@@ -41,7 +43,11 @@ public sealed class ProcessRunner
             else while (await process.StandardOutput.ReadLineAsync(cancellationToken) is { } line) outputLine(line);
             await process.WaitForExitAsync(cancellationToken); await stderr;
             cancellationToken.ThrowIfCancellationRequested();
-            if (process.ExitCode != 0) throw new InvalidOperationException($"FFmpeg/ffprobe: код {process.ExitCode}\n{errors}");
+            if (process.ExitCode != 0)
+            {
+                log?.Write("ERROR", $"FFmpeg/ffprobe: код {process.ExitCode}\n{errors}");
+                throw new InvalidOperationException($"FFmpeg/ffprobe: код {process.ExitCode}\n{errors}");
+            }
             return bytes.ToArray();
         }
         finally { Kill(process); await process.WaitForExitAsync(CancellationToken.None); await stderr; }

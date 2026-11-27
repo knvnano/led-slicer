@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Avalonia.Input.Platform;
 
 namespace LedSlicer.Desktop;
 
@@ -13,6 +14,8 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         viewModel.Initialize();
+        viewModel.AnimationsChanged += ApplyAnimations;
+        Opened += (_, _) => ApplyAnimations(viewModel.Animations);
         SourceCanvas.SliceSelected += viewModel.SelectSlice;
         OutputCanvas.SliceSelected += viewModel.SelectSlice;
         SourceCanvas.SliceEdited += viewModel.EditSlice;
@@ -55,7 +58,31 @@ public partial class MainWindow : Window
         if (_viewModel.IsBusy) return;
         _viewModel.IsBusy = true;
         try { await action(); }
-        catch (Exception ex) { _viewModel.Status = ex.Message; }
+        catch (Exception ex) { _viewModel.ReportError(ex); }
         finally { _viewModel.IsBusy = false; }
+    }
+    private void ApplyAnimations(bool enabled)
+    {
+        foreach (var presenter in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Navigation).OfType<Avalonia.Controls.Presenters.ContentPresenter>())
+            presenter.Transitions = enabled ? new Avalonia.Animation.Transitions { new Avalonia.Animation.BrushTransition { Property = Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, Duration = TimeSpan.FromMilliseconds(180) } } : null;
+    }
+    private async void PickTool(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = "Выбрать исполняемый файл FFmpeg / ffprobe" });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
+        {
+            if ((sender as Button)?.Tag?.ToString() == "ffmpeg") _viewModel.FfmpegPath = path;
+            else _viewModel.FfprobePath = path;
+        }
+    }
+    private async void CopyLog(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        try { if (Clipboard is { } clipboard) { await clipboard.SetTextAsync(_viewModel.LogText); _viewModel.Status = "Журнал скопирован."; } }
+        catch (Exception ex) { _viewModel.ReportError(ex); }
+    }
+    private async void SaveLog(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new() { Title = "Сохранить журнал", SuggestedFileName = "ledslicer.log", DefaultExtension = "log" });
+        if (file?.TryGetLocalPath() is { } path) await RunAsync(() => File.WriteAllTextAsync(path, _viewModel.AllLogs));
     }
 }
