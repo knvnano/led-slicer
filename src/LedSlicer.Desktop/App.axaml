@@ -1,4 +1,19 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="LedSlicer.Desktop.App" RequestedThemeVariant="Dark">
-  <Application.Styles><FluentTheme /></Application.Styles>
+  <Application.Resources>
+    <SolidColorBrush x:Key="SystemAccentColor">#85E6C4</SolidColorBrush>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Window"><Setter Property="Background" Value="#101318" /><Setter Property="Foreground" Value="#E7EDF6" /><Setter Property="FontFamily" Value="Segoe UI, Inter, sans-serif" /></Style>
+    <Style Selector="Border.card"><Setter Property="Background" Value="#191E27" /><Setter Property="CornerRadius" Value="12" /><Setter Property="Padding" Value="20" /><Setter Property="BorderBrush" Value="#2B3341" /><Setter Property="BorderThickness" Value="1" /></Style>
+    <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="#94A1B5" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    <Style Selector="TextBlock.heading"><Setter Property="FontSize" Value="28" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="Button"><Setter Property="CornerRadius" Value="7" /><Setter Property="Padding" Value="14,9" /></Style>
+    <Style Selector="Button.primary"><Setter Property="Background" Value="#85E6C4" /><Setter Property="Foreground" Value="#10251D" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="TabItem"><Setter Property="Padding" Value="18,14" /><Setter Property="MinWidth" Value="180" /></Style>
+    <Style Selector="TabItem /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Transitions"><Transitions><BrushTransition Property="Background" Duration="0:0:0.18" /></Transitions></Setter>
+    </Style>
+  </Application.Styles>
 </Application>

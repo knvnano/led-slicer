@@ -1,4 +1,28 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="LedSlicer.Desktop.MainWindow" Title="Led Slicer" Width="1440" Height="900" MinWidth="1100" MinHeight="720">
-  <TextBlock Text="Led Slicer" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="32" />
+  <Grid RowDefinitions="72,*,38">
+    <Border Background="#151A22" BorderBrush="#29313D" BorderThickness="0,0,0,1" Padding="24,0">
+      <Grid ColumnDefinitions="240,*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Border Background="#85E6C4" CornerRadius="8" Width="36" Height="36"><TextBlock Text="▥" Foreground="#10251D" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+          <StackPanel><TextBlock Text="LED SLICER" FontSize="19" FontWeight="Bold" /><TextBlock Text="MEDIA MAPPING STUDIO" FontSize="10" Foreground="#94A1B5" LetterSpacing="2" /></StackPanel>
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="Контент → фрагменты → готовый кадр" Classes="muted" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="2" Text="v0.1 · Desktop" Classes="muted" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+    <TabControl x:Name="Navigation" Grid.Row="1" TabStripPlacement="Left" Padding="24" Background="#101318">
+      <TabItem Header="▧   Редактор">
+        <Grid RowDefinitions="Auto,*" RowSpacing="24">
+          <StackPanel><TextBlock Text="Рабочее пространство" Classes="heading" /><TextBlock Text="Нарежьте исходник и соберите раскладку для вашего экрана." Classes="muted" Margin="0,8,0,0" /></StackPanel>
+          <Border Grid.Row="1" Classes="card"><StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12"><TextBlock Text="Начните с исходного файла" FontSize="24" /><TextBlock Text="Изображения и видео • точное размещение в пикселях" Classes="muted" /></StackPanel></Border>
+        </Grid>
+      </TabItem>
+      <TabItem Header="↗   Экспорт"><Border Classes="card"><StackPanel Spacing="12"><TextBlock Text="Экспорт" Classes="heading" /><TextBlock Text="Профили фото и видео, прогресс и управление конвертацией." Classes="muted" /></StackPanel></Border></TabItem>
+      <TabItem Header="⚙   Настройки"><Border Classes="card"><StackPanel Spacing="12"><TextBlock Text="Настройки" Classes="heading" /><TextBlock Text="Пути к FFmpeg, параметры предпросмотра и интерфейса." Classes="muted" /></StackPanel></Border></TabItem>
+      <TabItem Header="≡   Журнал"><Border Classes="card"><StackPanel Spacing="12"><TextBlock Text="Журнал событий" Classes="heading" /><TextBlock Text="Диагностика приложения и FFmpeg." Classes="muted" /></StackPanel></Border></TabItem>
+      <TabItem Header="ⓘ   О программе"><Border Classes="card"><StackPanel Spacing="16"><TextBlock Text="Led Slicer" Classes="heading" /><TextBlock Text="Студия подготовки контента для LED-экранов" FontSize="18" /><TextBlock Text="Версия 0.1.0 · Avalonia · .NET 10" Classes="muted" /><TextBlock Text="Windows / Linux / macOS" Classes="muted" /><TextBlock Text="Точное вырезание областей и свободная компоновка на выходном холсте. Обработка медиа — FFmpeg." Classes="muted" /></StackPanel></Border></TabItem>
+    </TabControl>
+    <Border Grid.Row="2" Background="#151A22" Padding="24,8"><TextBlock x:Name="StatusText" Text="Готово к работе" Classes="muted" FontSize="12" /></Border>
+  </Grid>
 </Window>
