@@ -1,0 +1,4 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LedSlicer.Desktop.MainWindow" Title="Led Slicer" Width="1440" Height="900" MinWidth="1100" MinHeight="720">
+  <TextBlock Text="Led Slicer" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="32" />
+</Window>

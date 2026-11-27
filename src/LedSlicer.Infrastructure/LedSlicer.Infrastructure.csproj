@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../LedSlicer.Application/LedSlicer.Application.csproj" />
+    <PackageReference Include="log4net" Version="3.6.0" />
+  </ItemGroup>
+</Project>
