@@ -21,6 +21,11 @@ internal static class Program
     {
         AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
         using var stop = new CancellationTokenSource(); var result = 0;
+        _ = Task.Run(async () =>
+        {
+            try { await Task.Delay(TimeSpan.FromSeconds(45), stop.Token); Console.Error.WriteLine("UI watchdog: dispatcher stopped responding."); Environment.Exit(2); }
+            catch (OperationCanceledException) { }
+        });
         Dispatcher.UIThread.Post(async () =>
         {
             try { await RunAsync(args); Console.WriteLine("UI smoke checks passed."); }
@@ -87,7 +92,7 @@ internal static class Program
     private static async Task TestVideoPlaybackAsync(string output, ISettingsService settings, MediaService media, ProcessRunner runner, ILogFeed log)
     {
         var path = Path.Combine(output, "preview-motion.mkv");
-        await runner.RunAsync(settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x160:rate=12:duration=2", "-c:v", "ffv1", "-pix_fmt", "bgr0", path]);
+        await runner.RunAsync(settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x480:rate=25:duration=8", "-c:v", "ffv1", "-pix_fmt", "bgr0", path]);
         using var vm = new MainWindowViewModel(new ProjectSession(), media, media, new JsonProjectStore(), settings,
             new ExportService(settings, runner, new CompositionService()), log, new PlaybackService(media));
         var window = new MainWindow(vm); window.Show(); await vm.CheckStartupToolsAsync(); await vm.ImportAsync(path);
@@ -107,6 +112,31 @@ internal static class Program
         var last = vm.PreviewBitmap; vm.PlaybackPosition = 0.5;
         await WaitUntilAsync(() => !ReferenceEquals(last, vm.PreviewBitmap));
         Require(ReferenceEquals(source.Preview, result.Preview), "Locator seek split the canvas preview frames.");
+        var locator = window.FindControl<Slider>("PlaybackLocator")!;
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            await vm.FirstFrameCommand.ExecuteAsync(null);
+            playing = vm.PlayCommand.ExecuteAsync(null);
+            await WaitUntilAsync(() => vm.IsPlaying && vm.PlaybackPosition > 0.08);
+            Dispatcher.UIThread.RunJobs(); using var layout = window.CaptureRenderedFrame();
+            var thumb = locator.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Thumb>().First();
+            var beforeScrub = vm.PreviewBitmap;
+            var start = thumb.TranslatePoint(new Point(thumb.Bounds.Width / 2, thumb.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(start, MouseButton.Left);
+            for (var step = 1; step <= 6; step++)
+            {
+                var target = locator.TranslatePoint(new Point(locator.Bounds.Width * (0.2 + step * 0.08), locator.Bounds.Height / 2), window)!.Value;
+                window.MouseMove(target, RawInputModifiers.LeftMouseButton);
+                await Task.Delay(10);
+            }
+            var end = locator.TranslatePoint(new Point(locator.Bounds.Width * 0.68, locator.Bounds.Height / 2), window)!.Value;
+            window.MouseUp(end, MouseButton.Left);
+            await playing.WaitAsync(TimeSpan.FromSeconds(5));
+            Require(vm.PlaybackPosition > 2, "Dragging the locator during playback did not seek.");
+            await WaitUntilAsync(() => !ReferenceEquals(beforeScrub, vm.PreviewBitmap));
+            await WaitUntilAsync(() => vm.PlayCommand.CanExecute(null));
+            Require(ReferenceEquals(source.Preview, result.Preview), "Scrubbing desynchronized the views.");
+        }
         vm.Session.MarkSaved(); window.Close();
     }
     private static async Task WaitUntilAsync(Func<bool> condition)

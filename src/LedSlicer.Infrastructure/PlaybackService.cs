@@ -18,12 +18,31 @@ public sealed class PlaybackService(IPreviewService preview) : IPlaybackService
 
     public void Load(MediaSource? source)
     {
-        Pause(); Publish(new(_generation, source, 0, false));
+        var generation = CancelCurrent(); Publish(new(generation, source, 0, false));
     }
     public void Pause()
     {
-        lock (_gate) { Interlocked.Increment(ref _generation); _cancellation?.Cancel(); }
-        Publish(State with { Generation = _generation, IsPlaying = false });
+        var generation = CancelCurrent();
+        Publish(State with { Generation = generation, IsPlaying = false });
+    }
+    private long CancelCurrent()
+    {
+        CancellationTokenSource? cancellation;
+        long generation;
+        lock (_gate)
+        {
+            generation = Interlocked.Increment(ref _generation);
+            cancellation = _cancellation; _cancellation = null;
+        }
+        // Cancellation runs arbitrary decoder callbacks synchronously. Never hold the state lock here.
+        if (cancellation is not null) _ = CancelDecoderAsync(cancellation);
+        return generation;
+    }
+    private async Task CancelDecoderAsync(CancellationTokenSource cancellation)
+    {
+        try { await cancellation.CancelAsync().ConfigureAwait(false); }
+        catch (ObjectDisposedException) { /* The decoder already completed. */ }
+        catch (Exception ex) { if (!_disposed) Failed?.Invoke(ex); }
     }
     public Task PlayAsync()
     {
@@ -38,10 +57,11 @@ public sealed class PlaybackService(IPreviewService preview) : IPlaybackService
     }
     private Task Start(MediaSource source, double position, bool play)
     {
-        Pause(); var generation = _generation; var previous = _operation;
+        var generation = CancelCurrent(); var previous = _operation;
         var cancellation = new CancellationTokenSource(); lock (_gate) _cancellation = cancellation;
         Publish(new(generation, source, position, play));
-        _operation = RunAsync(previous, source, position, play, generation, cancellation);
+        // Even a completed previous task must not start a decoder on the UI synchronization context.
+        _operation = Task.Run(() => RunAsync(previous, source, position, play, generation, cancellation));
         return _operation;
     }
     private async Task RunAsync(Task previous, MediaSource source, double position, bool play, long generation, CancellationTokenSource cancellation)
@@ -79,7 +99,8 @@ public sealed class PlaybackService(IPreviewService preview) : IPlaybackService
         catch (Exception ex) { if (generation == _generation && !_disposed) Failed?.Invoke(ex); }
         finally
         {
-            lock (_gate) { if (ReferenceEquals(_cancellation, cancellation)) _cancellation = null; cancellation.Dispose(); }
+            lock (_gate) { if (ReferenceEquals(_cancellation, cancellation)) _cancellation = null; }
+            cancellation.Dispose();
             if (generation == _generation && !_disposed) Publish(State with { IsPlaying = false });
         }
     }
