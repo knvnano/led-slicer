@@ -1,8 +1,33 @@
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
+using LedSlicer.Application;
+using LedSlicer.Domain;
 
 namespace LedSlicer.Desktop;
 
-public class MainWindowViewModel : ObservableObject
+public partial class MainWindowViewModel(ProjectSession session, IMediaProbeService probe,
+    IPreviewService preview, IProjectStore store, ISettingsService settings) : ObservableObject, IDisposable
 {
-    public string Title => "Led Slicer";
+    public ProjectSession Session { get; } = session;
+    public ISettingsService Settings { get; } = settings;
+    [ObservableProperty] private Bitmap? _previewBitmap;
+    [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private string _status = "Откройте фото или видео, чтобы начать";
+    [ObservableProperty] private string _sourceInfo = "Исходник не загружен";
+    public async Task ImportAsync(string path)
+    {
+        var source = await probe.ProbeAsync(path);
+        var bytes = await preview.GetFrameAsync(source, 0);
+        using var stream = new MemoryStream(bytes);
+        var bitmap = new Bitmap(stream);
+        PreviewBitmap?.Dispose(); PreviewBitmap = bitmap;
+        Session.Apply(new SlicerProject { Source = source, Name = Path.GetFileNameWithoutExtension(path),
+            CanvasWidth = source.Width, CanvasHeight = source.Height,
+            Export = new(source.IsImage ? ExportProfile.Png : ExportProfile.H264),
+            Slices = [Slice.Create("A", new(0, 0, source.Width, source.Height), 0, 0)] });
+        SourceInfo = $"{Path.GetFileName(path)} · {source.Width} × {source.Height} · {(source.IsImage ? "Фото" : $"{source.DurationSeconds:0.0} с")}";
+        Status = "Исходник загружен без масштабирования. Предпросмотр может быть уменьшен.";
+    }
+    public Task SaveAsync(string path) => store.SaveAsync(path, Session.Current);
+    public void Dispose() => PreviewBitmap?.Dispose();
 }

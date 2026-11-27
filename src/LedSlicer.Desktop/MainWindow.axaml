@@ -15,7 +15,11 @@
       <TabItem Header="▧   Редактор">
         <Grid RowDefinitions="Auto,*" RowSpacing="24">
           <StackPanel><TextBlock Text="Рабочее пространство" Classes="heading" /><TextBlock Text="Нарежьте исходник и соберите раскладку для вашего экрана." Classes="muted" Margin="0,8,0,0" /></StackPanel>
-          <Border Grid.Row="1" Classes="card"><StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12"><TextBlock Text="Начните с исходного файла" FontSize="24" /><TextBlock Text="Изображения и видео • точное размещение в пикселях" Classes="muted" /></StackPanel></Border>
+          <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" RowSpacing="16">
+            <StackPanel Orientation="Horizontal" Spacing="10"><Button Content="＋ Открыть медиа" Click="OpenMedia" Classes="primary" /></StackPanel>
+            <TextBlock Grid.Row="1" Text="{Binding SourceInfo}" Classes="muted" />
+            <Border Grid.Row="2" Classes="card"><Image Source="{Binding PreviewBitmap}" Stretch="Uniform" /></Border>
+          </Grid>
         </Grid>
       </TabItem>
       <TabItem Header="↗   Экспорт"><Border Classes="card"><StackPanel Spacing="12"><TextBlock Text="Экспорт" Classes="heading" /><TextBlock Text="Профили фото и видео, прогресс и управление конвертацией." Classes="muted" /></StackPanel></Border></TabItem>
@@ -23,6 +27,6 @@
       <TabItem Header="≡   Журнал"><Border Classes="card"><StackPanel Spacing="12"><TextBlock Text="Журнал событий" Classes="heading" /><TextBlock Text="Диагностика приложения и FFmpeg." Classes="muted" /></StackPanel></Border></TabItem>
       <TabItem Header="ⓘ   О программе"><Border Classes="card"><StackPanel Spacing="16"><TextBlock Text="Led Slicer" Classes="heading" /><TextBlock Text="Студия подготовки контента для LED-экранов" FontSize="18" /><TextBlock Text="Версия 0.1.0 · Avalonia · .NET 10" Classes="muted" /><TextBlock Text="Windows / Linux / macOS" Classes="muted" /><TextBlock Text="Точное вырезание областей и свободная компоновка на выходном холсте. Обработка медиа — FFmpeg." Classes="muted" /></StackPanel></Border></TabItem>
     </TabControl>
-    <Border Grid.Row="2" Background="#151A22" Padding="24,8"><TextBlock x:Name="StatusText" Text="Готово к работе" Classes="muted" FontSize="12" /></Border>
+    <Border Grid.Row="2" Background="#151A22" Padding="24,8"><TextBlock x:Name="StatusText" Text="{Binding Status}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" /></Border>
   </Grid>
 </Window>
