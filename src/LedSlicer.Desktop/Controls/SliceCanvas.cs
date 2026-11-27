@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using LedSlicer.Domain;
+using LedSlicer.Application;
 using PixelRect = LedSlicer.Domain.PixelRect;
 
 namespace LedSlicer.Desktop.Controls;
@@ -25,11 +26,15 @@ public sealed class SliceCanvas : Control
     public int SnapSize { get => GetValue(SnapSizeProperty); set => SetValue(SnapSizeProperty, value); }
     public event Action<Guid?>? SliceSelected;
     public event Action<Slice>? SliceEdited;
+    public event Action<Slice[]>? SlicesEdited;
     public event Action<PixelRect>? RegionCreated;
     private double _zoom = 1;
     private Vector _pan;
     private Point _start, _last;
     private Slice? _editing, _original;
+    private Slice? _partnerOriginal, _partnerEditing;
+    private SharedBoundary? _boundary;
+    private int? _snapGuideX, _snapGuideY;
     private int _corner = -1;
     private bool _panning, _drawing;
     private PixelRect? _drawRect;
@@ -48,6 +53,7 @@ public sealed class SliceCanvas : Control
     private Point ToPixel(Point point) { var t = Transform(); return new((point.X - t.Origin.X) / t.Scale, (point.Y - t.Origin.Y) / t.Scale); }
     private Rect ToScreen(PixelRect rect) { var t = Transform(); return new(t.Origin.X + rect.X * t.Scale, t.Origin.Y + rect.Y * t.Scale, Math.Max(0, rect.Width * t.Scale), Math.Max(0, rect.Height * t.Scale)); }
     private PixelRect RectOf(Slice slice) => IsOutput ? slice.Destination : slice.Source;
+    private Slice PreviewSlice(Slice slice) => _editing?.Id == slice.Id ? _editing : _partnerEditing?.Id == slice.Id ? _partnerEditing : slice;
     public override void Render(DrawingContext context)
     {
         context.FillRectangle(new SolidColorBrush(Color.Parse("#0C0F14")), Bounds.WithX(0).WithY(0));
@@ -59,7 +65,7 @@ public sealed class SliceCanvas : Control
             if (Project is { } project)
                 for (var i = 0; i < project.Slices.Length; i++)
                 {
-                    var slice = _editing?.Id == project.Slices[i].Id ? _editing : project.Slices[i];
+                    var slice = PreviewSlice(project.Slices[i]);
                     var rect = ToScreen(RectOf(slice));
                     if (IsOutput && Preview is { } image && project.Source is { } source && slice.Source.Fits(source.Width, source.Height))
                     {
@@ -80,7 +86,7 @@ public sealed class SliceCanvas : Control
         if (Project is { } p)
             for (var i = 0; i < p.Slices.Length; i++)
             {
-                var slice = _editing?.Id == p.Slices[i].Id ? _editing : p.Slices[i];
+                var slice = PreviewSlice(p.Slices[i]);
                 var pixelRect = RectOf(slice); var rect = ToScreen(pixelRect);
                 var selected = slice.Id == SelectedId;
                 var valid = pixelRect.Fits(t.Width, t.Height);
@@ -91,12 +97,27 @@ public sealed class SliceCanvas : Control
                 context.DrawText(text, new(rect.X + 5, rect.Y + 2));
                 if (selected && !slice.Locked)
                 {
-                    foreach (var corner in Corners(rect)) context.FillRectangle(brush, new Rect(corner.X - 4, corner.Y - 4, 8, 8));
+                    if (!IsOutput || slice.AllowScaling)
+                        foreach (var handle in Handles(rect)) context.FillRectangle(brush, new Rect(handle.X - 3, handle.Y - 3, 6, 6));
                     var guide = new Pen(new SolidColorBrush(Color.FromArgb(65, 133, 230, 196)), 1);
                     context.DrawLine(guide, new(rect.X, 0), new(rect.X, Bounds.Height));
                     context.DrawLine(guide, new(0, rect.Y), new(Bounds.Width, rect.Y));
                 }
             }
+        if (!IsOutput && Project is { } composition)
+            foreach (var boundary in SliceGeometry.FindSharedBoundaries(composition.Slices.Select(PreviewSlice)))
+            {
+                var handle = BoundaryHandle(boundary);
+                var brush = new SolidColorBrush(Color.Parse(_boundary?.First == boundary.First && _boundary.Second == boundary.Second ? "#FFD28A" : "#85E6C4"));
+                if (boundary.Vertical)
+                    context.DrawLine(new Pen(brush, 1.5), new(handle.Center.X, t.Origin.Y + boundary.Start * t.Scale), new(handle.Center.X, handle.Top));
+                else
+                    context.DrawLine(new Pen(brush, 1.5), new(t.Origin.X + boundary.Start * t.Scale, handle.Center.Y), new(handle.Left, handle.Center.Y));
+                context.DrawRectangle(brush, null, handle, 2, 2);
+            }
+        var magneticPen = new Pen(new SolidColorBrush(Color.Parse("#FFC783")), 1);
+        if (_snapGuideX is { } snapX) context.DrawLine(magneticPen, new(t.Origin.X + snapX * t.Scale, 0), new(t.Origin.X + snapX * t.Scale, Bounds.Height));
+        if (_snapGuideY is { } snapY) context.DrawLine(magneticPen, new(0, t.Origin.Y + snapY * t.Scale), new(Bounds.Width, t.Origin.Y + snapY * t.Scale));
         if (_drawRect is { } drawing) context.DrawRectangle(new SolidColorBrush(Color.FromArgb(30, 133, 230, 196)), new Pen(Brushes.Aquamarine, 2), ToScreen(drawing));
         if (Preview is null)
         {
@@ -105,26 +126,48 @@ public sealed class SliceCanvas : Control
         }
     }
     private static Point[] Corners(Rect r) => [r.TopLeft, r.TopRight, r.BottomRight, r.BottomLeft];
+    private static Point[] Handles(Rect r) => [.. Corners(r), new(r.Left, r.Center.Y), new(r.Right, r.Center.Y), new(r.Center.X, r.Top), new(r.Center.X, r.Bottom)];
+    private int HitHandle(Slice slice, Point point)
+    {
+        if (slice.Locked || IsOutput && !slice.AllowScaling) return -1;
+        var handles = Handles(ToScreen(RectOf(slice)));
+        for (var i = 0; i < handles.Length; i++) if (Math.Pow(handles[i].X - point.X, 2) + Math.Pow(handles[i].Y - point.Y, 2) <= 64) return i;
+        return -1;
+    }
+    private Rect BoundaryHandle(SharedBoundary boundary)
+    {
+        var t = Transform();
+        return boundary.Vertical ? new(t.Origin.X + boundary.Position * t.Scale - 3, t.Origin.Y + boundary.HandleEnd * t.Scale + 2, 6, 16)
+            : new(t.Origin.X + boundary.HandleEnd * t.Scale + 2, t.Origin.Y + boundary.Position * t.Scale - 3, 16, 6);
+    }
+    private SharedBoundary? HitBoundary(Point point) => IsOutput || Project is null ? null
+        : SliceGeometry.FindSharedBoundaries(Project.Slices).FirstOrDefault(x => BoundaryHandle(x).Inflate(4).Contains(point));
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e); Focus();
         var point = e.GetPosition(this); var properties = e.GetCurrentPoint(this).Properties;
         if (properties.IsMiddleButtonPressed) { _panning = true; _last = point; e.Pointer.Capture(this); e.Handled = true; return; }
         if (!properties.IsLeftButtonPressed || Project?.Source is null) return;
-        if (e.ClickCount == 2) { Fit(); return; }
         _start = ToPixel(point); _corner = -1;
         var t = Transform();
+        if (!DrawMode && HitBoundary(point) is { } boundary)
+        {
+            _boundary = boundary; _original = _editing = Project.Slices.First(x => x.Id == boundary.First);
+            _partnerOriginal = _partnerEditing = Project.Slices.First(x => x.Id == boundary.Second);
+            SliceSelected?.Invoke(boundary.First); e.Pointer.Capture(this); e.Handled = true; return;
+        }
+        if (e.ClickCount == 2) { Fit(); return; }
         if (!IsOutput && DrawMode)
         {
             _start = new(Math.Clamp(_start.X, 0, t.Width - 1), Math.Clamp(_start.Y, 0, t.Height - 1));
             _drawing = true; e.Pointer.Capture(this); e.Handled = true; return;
         }
-        var hit = Project.Slices.Reverse().FirstOrDefault(x => ToScreen(RectOf(x)).Inflate(7).Contains(point));
+        var selected = Project.Slices.FirstOrDefault(x => x.Id == SelectedId);
+        var hit = selected is not null && HitHandle(selected, point) >= 0 ? selected
+            : Project.Slices.Reverse().FirstOrDefault(x => ToScreen(RectOf(x)).Inflate(7).Contains(point));
         SliceSelected?.Invoke(hit?.Id);
-        if (hit is null || hit.Locked) return;
-        var corners = Corners(ToScreen(RectOf(hit)));
-        if (!IsOutput || hit.AllowScaling)
-            for (var i = 0; i < corners.Length; i++) if (Math.Pow(corners[i].X - point.X, 2) + Math.Pow(corners[i].Y - point.Y, 2) < 100) _corner = i;
+        if (hit is null || hit.Locked || !hit.Source.Fits(Project.Source.Width, Project.Source.Height)) return;
+        _corner = HitHandle(hit, point);
         _editing = _original = hit;
         e.Pointer.Capture(this); e.Handled = true;
     }
@@ -141,8 +184,20 @@ public sealed class SliceCanvas : Control
             _drawRect = new(x, y, Math.Clamp(Snap(Math.Abs(pixel.X - _start.X)), 1, t.Width - x), Math.Clamp(Snap(Math.Abs(pixel.Y - _start.Y)), 1, t.Height - y));
             InvalidateVisual(); return;
         }
-        if (_original is not { } original) return;
+        if (_original is not { } original)
+        {
+            var hovered = HitBoundary(screen);
+            Cursor = new Cursor(hovered is { Vertical: true } ? StandardCursorType.SizeWestEast : hovered is not null ? StandardCursorType.SizeNorthSouth : StandardCursorType.Arrow);
+            return;
+        }
         var r = RectOf(original); var dx = (int)Math.Round(pixel.X - _start.X); var dy = (int)Math.Round(pixel.Y - _start.Y);
+        _snapGuideX = _snapGuideY = null;
+        if (_boundary is { } boundary && _partnerOriginal is { } partner)
+        {
+            var position = Snap(boundary.Position + (boundary.Vertical ? dx : dy));
+            var pair = SliceGeometry.MoveBoundary(original, partner, boundary.Vertical, position);
+            _editing = pair[0]; _partnerEditing = pair[1]; InvalidateVisual(); return;
+        }
         PixelRect updated;
         if (_corner < 0)
         {
@@ -152,19 +207,28 @@ public sealed class SliceCanvas : Control
         }
         else
         {
-            var left = _corner is 0 or 3 ? Snap(r.X + dx) : r.X;
-            var top = _corner is 0 or 1 ? Snap(r.Y + dy) : r.Y;
-            var right = _corner is 1 or 2 ? Snap(r.X + r.Width + dx) : r.X + r.Width;
-            var bottom = _corner is 2 or 3 ? Snap(r.Y + r.Height + dy) : r.Y + r.Height;
-            left = Math.Clamp(left, 0, t.Width - 1); top = Math.Clamp(top, 0, t.Height - 1);
-            right = Math.Clamp(right, left + 1, t.Width); bottom = Math.Clamp(bottom, top + 1, t.Height);
+            var left = _corner is 0 or 3 or 4 ? Math.Clamp(SnapResize(Snap(r.X + dx), true), 0, r.X + r.Width - 1) : r.X;
+            var top = _corner is 0 or 1 or 6 ? Math.Clamp(SnapResize(Snap(r.Y + dy), false), 0, r.Y + r.Height - 1) : r.Y;
+            var right = _corner is 1 or 2 or 5 ? Math.Clamp(SnapResize(Snap(r.X + r.Width + dx), true), r.X + 1, t.Width) : r.X + r.Width;
+            var bottom = _corner is 2 or 3 or 7 ? Math.Clamp(SnapResize(Snap(r.Y + r.Height + dy), false), r.Y + 1, t.Height) : r.Y + r.Height;
             updated = new(left, top, right - left, bottom - top);
         }
-        _editing = IsOutput ? original with { Destination = updated } : original with
-        { Source = updated, Destination = original.AllowScaling ? original.Destination : original.Destination with { Width = updated.Width, Height = updated.Height } };
+        _editing = IsOutput ? original with { Destination = updated } : SliceGeometry.WithSource(original, updated);
         InvalidateVisual();
     }
     private int Snap(double value) => (int)Math.Round(value / Math.Max(1, SnapSize)) * Math.Max(1, SnapSize);
+    private int SnapResize(int value, bool horizontal)
+    {
+        if (Project is null) return value;
+        var t = Transform(); var edges = new List<int> { 0, horizontal ? t.Width : t.Height };
+        foreach (var slice in Project.Slices.Where(x => x.Id != _original?.Id))
+        {
+            var r = RectOf(slice); edges.Add(horizontal ? r.X : r.Y); edges.Add(horizontal ? r.X + r.Width : r.Y + r.Height);
+        }
+        var snapped = SliceGeometry.SnapEdge(value, edges, 7 / t.Scale);
+        if (edges.Contains(snapped)) { if (horizontal) _snapGuideX = snapped; else _snapGuideY = snapped; }
+        return snapped;
+    }
     private int SnapEdge(int value, int size, bool horizontal)
     {
         if (Project is null) return value;
@@ -183,12 +247,18 @@ public sealed class SliceCanvas : Control
     {
         base.OnPointerReleased(e);
         var edited = _editing; var original = _original; var created = _drawRect;
+        var partner = _partnerEditing; var partnerOriginal = _partnerOriginal;
         ResetGesture(); e.Pointer.Capture(null);
-        if (edited is not null && edited != original) SliceEdited?.Invoke(edited);
+        if (edited is not null && partner is not null && (edited != original || partner != partnerOriginal)) SlicesEdited?.Invoke([edited, partner]);
+        else if (edited is not null && edited != original) SliceEdited?.Invoke(edited);
         if (created is { } rect) RegionCreated?.Invoke(rect);
     }
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) { base.OnPointerCaptureLost(e); ResetGesture(); }
-    private void ResetGesture() { _editing = _original = null; _drawing = _panning = false; _drawRect = null; InvalidateVisual(); }
+    private void ResetGesture()
+    {
+        _editing = _original = _partnerEditing = _partnerOriginal = null; _boundary = null;
+        _snapGuideX = _snapGuideY = null; _drawing = _panning = false; _drawRect = null; InvalidateVisual();
+    }
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);

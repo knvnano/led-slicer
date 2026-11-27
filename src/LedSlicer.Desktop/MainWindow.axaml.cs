@@ -24,6 +24,7 @@ public partial class MainWindow : Window
         SourceCanvas.SliceSelected += viewModel.SelectSlice;
         OutputCanvas.SliceSelected += viewModel.SelectSlice;
         SourceCanvas.SliceEdited += viewModel.EditSlice;
+        SourceCanvas.SlicesEdited += viewModel.EditSlices;
         OutputCanvas.SliceEdited += viewModel.EditSlice;
         SourceCanvas.RegionCreated += viewModel.CreateSlice;
         KeyDown += (_, e) =>

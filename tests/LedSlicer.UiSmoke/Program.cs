@@ -56,7 +56,7 @@ internal static class Program
             image!.Save(Path.Combine(output, $"tab-{index}.png"), PngBitmapEncoderOptions.Default);
         }
         navigation.SelectedIndex = 0; TestLayerCards(vm, window);
-        session.MarkSaved(); window.Close(); TestCanvasGestures();
+        session.MarkSaved(); window.Close(); TestCanvasGestures(); TestMagnetAndSharedBoundary();
     }
     private static void TestLayerCards(MainWindowViewModel vm, MainWindow window)
     {
@@ -78,6 +78,13 @@ internal static class Program
         window.MouseWheel(point, new Vector(0, 1), RawInputModifiers.Control);
         Require(vm.Project.Slices[0].Source.X == 25, "Ctrl wheel must change by 1 pixel.");
         vm.Session.Undo(); Require(vm.Project.Slices[0].Source.X == 24, "Number changes must support undo.");
+        var input = number.GetVisualDescendants().OfType<TextBox>().First(); input.Focus(); number.Text = "27";
+        Require(vm.Project.Slices[0].Source.X == 24, "Text input was committed too early.");
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Require(vm.Project.Slices[0].Source.X == 27, "Enter did not commit numeric input.");
+        number.Text = "29"; window.FindControl<SliceCanvas>("SourceCanvas")!.Focus(); Dispatcher.UIThread.RunJobs();
+        Require(vm.Project.Slices[0].Source.X == 29, "Leaving the field did not commit numeric input.");
         Dispatcher.UIThread.RunJobs();
         var secondId = vm.Layers[1].Id;
         var second = window.GetVisualDescendants().OfType<SliceCard>().First(x => (x.DataContext as SliceCardViewModel)?.Id == secondId);
@@ -103,6 +110,37 @@ internal static class Program
         canvas.Project = project with { Slices = [slice with { Locked = true }] }; edited = null;
         window.MouseDown(new(74, 74), MouseButton.Left); window.MouseMove(new(110, 110), RawInputModifiers.LeftMouseButton); window.MouseUp(new(110, 110), MouseButton.Left);
         Require(edited is null, "Locked slice moved."); window.Close();
+    }
+    private static void TestMagnetAndSharedBoundary()
+    {
+        var a = Slice.Create("A", new(10, 20, 20, 30), 0, 0); var b = Slice.Create("B", new(45, 20, 20, 30), 0, 30);
+        var project = new SlicerProject { Source = new("test.png", 100, 100), CanvasWidth = 100, CanvasHeight = 100, Slices = [a, b] };
+        var canvas = new SliceCanvas { Project = project, SelectedId = a.Id };
+        var window = new Window { Width = 400, Height = 400, Content = canvas }; window.Show(); Dispatcher.UIThread.RunJobs();
+        Slice? resized = null; canvas.SliceEdited += slice => resized = slice;
+        window.MouseDown(new(128, 146), MouseButton.Left);
+        window.MouseMove(new(178.4, 146), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(new(178.4, 146), MouseButton.Left);
+        Require(resized?.Source.Width == 35 && resized.Source.X == 10, "Resize did not snap to neighboring edge.");
+        window.Close();
+        foreach (var vertical in new[] { true, false })
+        {
+            a = Slice.Create("A", vertical ? new(0, 0, 50, 100) : new(0, 0, 100, 50), 0, 0);
+            b = Slice.Create("B", vertical ? new(50, 0, 50, 100) : new(0, 50, 100, 50), 0, 100);
+            var session = new ProjectSession(); session.Reset(project with { Slices = [a, b] });
+            canvas = new SliceCanvas { Project = session.Current, SelectedId = a.Id };
+            var updates = 0;
+            canvas.SlicesEdited += pair => { updates++; session.Apply(session.Current with { Slices = pair }); canvas.Project = session.Current; };
+            window = new Window { Width = 400, Height = 400, Content = canvas }; window.Show(); Dispatcher.UIThread.RunJobs();
+            var start = vertical ? new Point(200, 390) : new Point(390, 200);
+            var end = vertical ? new Point(236, 390) : new Point(390, 236);
+            window.MouseDown(start, MouseButton.Left); window.MouseMove(end, RawInputModifiers.LeftMouseButton); window.MouseUp(end, MouseButton.Left);
+            Require(updates == 1, "Shared boundary must emit a single atomic edit.");
+            Require(vertical ? session.Current.Slices[0].Source.Width == 60 && session.Current.Slices[1].Source.X == 60
+                : session.Current.Slices[0].Source.Height == 60 && session.Current.Slices[1].Source.Y == 60, "Shared boundary did not resize both regions.");
+            session.Undo(); Require(session.Current.Slices.SequenceEqual(new[] { a, b }) && !session.CanUndo, "One undo must restore both slices.");
+            window.Close();
+        }
     }
 }
 
