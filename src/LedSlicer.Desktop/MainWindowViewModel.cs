@@ -30,6 +30,7 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
         using var stream = new MemoryStream(bytes);
         var bitmap = new Bitmap(stream);
         ReplacePreview(bitmap);
+        EngineMissing = false;
         Session.Reset(new SlicerProject { Source = source, Name = Path.GetFileNameWithoutExtension(path),
             CanvasWidth = source.Width, CanvasHeight = source.Height,
             Export = new(source.IsImage ? ExportProfile.Png : ExportProfile.H264),

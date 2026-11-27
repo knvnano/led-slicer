@@ -23,6 +23,7 @@ public sealed class SettingsService : ISettingsService
     }
     private static AppSettings ResolveTools(AppSettings settings) => settings with
     { FfmpegPath = MediaToolLocator.Resolve(settings.FfmpegPath, "ffmpeg"), FfprobePath = MediaToolLocator.Resolve(settings.FfprobePath, "ffprobe") };
+    public void RefreshTools() => Current = ResolveTools(Current);
     public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
     {
         Validate(settings);

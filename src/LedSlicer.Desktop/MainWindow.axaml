@@ -25,10 +25,16 @@
       </Grid>
     </Border>
     <Border x:Name="ErrorBanner" Grid.Row="1" IsVisible="{Binding HasError}" Background="#38261B" Padding="24,12" BorderBrush="#8C6337" BorderThickness="0,0,0,1">
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+      <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
         <TextBlock Text="{Binding ErrorMessage}" Foreground="#FFD49B" TextWrapping="Wrap" VerticalAlignment="Center" />
         <Button Grid.Column="1" Content="Настроить FFmpeg" Click="GoSettings" IsVisible="{Binding ErrorNeedsSettings}" Padding="10,5" />
         <Button Grid.Column="2" Content="×" Command="{Binding DismissErrorCommand}" Padding="8,2" ToolTip.Tip="Закрыть сообщение" />
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding FfmpegInstallInstructions}" IsVisible="{Binding EngineMissing}" Foreground="#FFD49B" TextWrapping="Wrap" />
+        <WrapPanel Grid.Row="2" Grid.ColumnSpan="3" IsVisible="{Binding EngineMissing}">
+          <Button Content="Скачать FFmpeg ↗" Click="DownloadFfmpeg" Margin="0,0,10,0" Padding="10,5" ToolTip.Tip="https://ffmpeg.org/download.html" />
+          <Button Content="Открыть папку для файлов" Tag="install" Click="OpenFfmpegDirectory" Margin="0,0,10,0" Padding="10,5" />
+          <Button Content="Проверить FFmpeg" Command="{Binding CheckToolsCommand}" Padding="10,5" />
+        </WrapPanel>
       </Grid>
     </Border>
     <TabControl x:Name="Navigation" Grid.Row="2" TabStripPlacement="Left" Padding="24" Background="#101318">
@@ -103,7 +109,7 @@
         <TextBlock Text="Настройки студии" Classes="heading" />
         <Border Classes="card"><StackPanel Spacing="12"><TextBlock Text="Движок обработки" FontSize="18" FontWeight="SemiBold" /><TextBlock Text="Путь к FFmpeg" Classes="muted" /><Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBox Text="{Binding FfmpegPath}" /><Button Grid.Column="1" Content="Обзор…" Tag="ffmpeg" Click="PickTool" /></Grid><TextBlock Text="Путь к ffprobe" Classes="muted" /><Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBox Text="{Binding FfprobePath}" /><Button Grid.Column="1" Content="Обзор…" Tag="ffprobe" Click="PickTool" /></Grid><TextBlock Text="Укажите исполняемые файлы или их имена, если FFmpeg доступен в PATH. Сначала сохраните настройки, затем проверьте движок." Classes="muted" /></StackPanel></Border>
         <Border Classes="card"><StackPanel Spacing="12"><TextBlock Text="Редактор и предпросмотр" FontSize="18" FontWeight="SemiBold" /><TextBlock Text="Максимальная ширина предпросмотра (экспорт не меняется)" Classes="muted" /><NumericUpDown Value="{Binding PreviewWidth}" Minimum="320" Maximum="3840" FormatString="0" /><TextBlock Text="Шаг сетки, пикселей" Classes="muted" /><NumericUpDown Value="{Binding SnapSize}" Minimum="1" Maximum="256" FormatString="0" /><CheckBox Content="Анимация интерфейса" IsChecked="{Binding Animations}" /></StackPanel></Border>
-        <StackPanel Orientation="Horizontal" Spacing="12"><Button Content="Сохранить настройки" Command="{Binding SaveSettingsCommand}" Classes="primary" /><Button Content="Проверить FFmpeg" Command="{Binding CheckToolsCommand}" /></StackPanel>
+        <WrapPanel><Button Content="Сохранить настройки" Command="{Binding SaveSettingsCommand}" Classes="primary" Margin="0,0,12,8" /><Button Content="Проверить FFmpeg" Command="{Binding CheckToolsCommand}" Margin="0,0,12,8" /><Button Content="Открыть директорию FFmpeg" Click="OpenFfmpegDirectory" Margin="0,0,0,8" /></WrapPanel>
         <TextBlock Text="{Binding SettingsStatus}" Classes="muted" /><TextBlock Text="{Binding ToolsInfo}" Classes="muted" />
       </StackPanel></ScrollViewer></TabItem>
       <TabItem Header="≡   Журнал"><Grid RowDefinitions="Auto,Auto,*" RowSpacing="16"><StackPanel><TextBlock Text="Журнал событий" Classes="heading" /><TextBlock Text="log4net · последние 300 записей · файлы журнала с ротацией" Classes="muted" Margin="0,8,0,0" /></StackPanel><Grid Grid.Row="1" ColumnDefinitions="*,160,Auto,Auto" ColumnSpacing="10"><TextBox Text="{Binding LogSearch}" PlaceholderText="Поиск в журнале" /><ComboBox Grid.Column="1" ItemsSource="{Binding LogLevels}" SelectedIndex="{Binding LogLevelIndex}" HorizontalAlignment="Stretch" /><Button Grid.Column="2" Content="Копировать" Click="CopyLog" /><Button Grid.Column="3" Content="Сохранить…" Click="SaveLog" /></Grid><TextBox Grid.Row="2" Text="{Binding LogText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas, monospace" FontSize="12" ScrollViewer.VerticalScrollBarVisibility="Auto" /></Grid></TabItem>

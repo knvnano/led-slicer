@@ -20,7 +20,7 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DropEvent, OnMediaDrop);
         Closing += OnClosing;
         viewModel.AnimationsChanged += ApplyAnimations;
-        Opened += (_, _) => ApplyAnimations(viewModel.Animations);
+        Opened += async (_, _) => { ApplyAnimations(viewModel.Animations); await viewModel.CheckStartupToolsAsync(); };
         SourceCanvas.SliceSelected += viewModel.SelectSlice;
         OutputCanvas.SliceSelected += viewModel.SelectSlice;
         SourceCanvas.SliceEdited += viewModel.EditSlice;
@@ -37,6 +37,24 @@ public partial class MainWindow : Window
     }
     private void GoExport(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Navigation.SelectedIndex = 1;
     private void GoSettings(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Navigation.SelectedIndex = 2;
+    private async void OpenFfmpegDirectory(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        try
+        {
+            var path = (sender as Button)?.Tag?.ToString() == "install" ? _viewModel.FfmpegInstallDirectory : _viewModel.GetFfmpegDirectory();
+            Directory.CreateDirectory(path);
+            if (!await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path))) throw new IOException("Не удалось открыть папку: " + path);
+        }
+        catch (Exception ex) { _viewModel.ReportError(ex); }
+    }
+    private async void DownloadFfmpeg(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        try
+        {
+            if (!await Launcher.LaunchUriAsync(new Uri(_viewModel.FfmpegDownloadUrl))) throw new IOException("Не удалось открыть страницу скачивания.");
+        }
+        catch (Exception ex) { _viewModel.ReportError(ex); }
+    }
     private void CanvasNumberFinished(object? sender, EventArgs e) => _viewModel.ApplyCanvasCommand.Execute(null);
     private async void ExportFile(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

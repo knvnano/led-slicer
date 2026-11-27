@@ -48,6 +48,7 @@ internal static class Program
         var runner = new ProcessRunner(log); var media = new MediaService(settings, runner); var session = new ProjectSession();
         using var vm = new MainWindowViewModel(session, media, media, new JsonProjectStore(), settings, new ExportService(settings, runner, new CompositionService()), log);
         var window = new MainWindow(vm); window.Show(); Dispatcher.UIThread.RunJobs();
+        await vm.CheckStartupToolsAsync();
         Require(!vm.AddSliceCommand.CanExecute(null), "Add layer must be unavailable before importing media.");
         vm.ReportError(new MediaToolUnavailableException("ffprobe", new IOException("test")));
         Require(vm.HasError && vm.ErrorNeedsSettings, "Engine error must be visible and offer settings.");
@@ -80,6 +81,26 @@ internal static class Program
         }
         navigation.SelectedIndex = 0; TestLayerCards(vm, window);
         session.MarkSaved(); window.Close(); TestCanvasGestures(); TestMagnetAndSharedBoundary();
+        await TestMissingEngineStartupAsync(output, settings, media, runner, log);
+    }
+    private static async Task TestMissingEngineStartupAsync(string output, ISettingsService settings, IPreviewService preview, ProcessRunner runner, ILogFeed log)
+    {
+        var probe = new StartupProbe();
+        using var vm = new MainWindowViewModel(new ProjectSession(), probe, preview, new JsonProjectStore(), settings, new ExportService(settings, runner, new CompositionService()), log);
+        var window = new MainWindow(vm); window.Show(); await vm.CheckStartupToolsAsync();
+        Require(vm.EngineMissing && vm.HasError && vm.ErrorNeedsSettings, "Startup must report unavailable FFmpeg.");
+        Require(vm.FfmpegInstallInstructions.Contains(vm.FfmpegInstallDirectory) && vm.FfmpegDownloadUrl == "https://ffmpeg.org/download.html", "Installation message must provide directory and download link.");
+        using (var image = window.CaptureRenderedFrame()) image!.Save(Path.Combine(output, "startup-install-help.png"), PngBitmapEncoderOptions.Default);
+        probe.Available = true; await vm.CheckToolsCommand.ExecuteAsync(null);
+        Require(!vm.EngineMissing && !vm.HasError, "Successful recheck must remove installation warning.");
+        window.Close();
+    }
+    private sealed class StartupProbe : IMediaProbeService
+    {
+        public bool Available { get; set; }
+        public Task<MediaSource> ProbeAsync(string path, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<ToolInfo> CheckToolsAsync(CancellationToken cancellationToken = default) => Available ? Task.FromResult(new ToolInfo("ffmpeg test", "ffprobe test"))
+            : Task.FromException<ToolInfo>(new MediaToolUnavailableException("ffprobe", new IOException("missing")));
     }
     private static void TestLayerCards(MainWindowViewModel vm, MainWindow window)
     {

@@ -10,6 +10,7 @@ public sealed partial class MediaService(ISettingsService settings, ProcessRunne
 {
     public async Task<ToolInfo> CheckToolsAsync(CancellationToken cancellationToken = default)
     {
+        settings.RefreshTools();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(20));
         var ffmpeg = await runner.RunAsync(settings.Current.FfmpegPath, ["-version"], timeout.Token);
@@ -18,6 +19,7 @@ public sealed partial class MediaService(ISettingsService settings, ProcessRunne
     }
     public async Task<MediaSource> ProbeAsync(string path, CancellationToken cancellationToken = default)
     {
+        settings.RefreshTools();
         path = Path.GetFullPath(path);
         if (!File.Exists(path)) throw new FileNotFoundException("Исходный файл не найден.", path);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

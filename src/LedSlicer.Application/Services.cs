@@ -13,6 +13,7 @@ public sealed record AppSettings(string FfmpegPath = "ffmpeg", string FfprobePat
 public interface ISettingsService
 {
     AppSettings Current { get; }
+    void RefreshTools() { }
     Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default);
 }
 

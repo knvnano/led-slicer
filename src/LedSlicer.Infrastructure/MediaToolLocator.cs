@@ -2,7 +2,8 @@ namespace LedSlicer.Infrastructure;
 
 public static class MediaToolLocator
 {
-    public static string Resolve(string configured, string name, string? baseDirectory = null)
+    public static string UserToolsDirectory => Path.Combine(SettingsService.DataDirectory, "tools");
+    public static string Resolve(string configured, string name, string? baseDirectory = null, string? userToolsDirectory = null)
     {
         var executable = name + (OperatingSystem.IsWindows() ? ".exe" : "");
         if (File.Exists(configured)) return Path.GetFullPath(configured);
@@ -11,6 +12,8 @@ public static class MediaToolLocator
         baseDirectory ??= AppContext.BaseDirectory;
         var bundled = Path.Combine(baseDirectory, "tools", executable);
         if (File.Exists(bundled)) return bundled;
+        var installed = Path.Combine(userToolsDirectory ?? UserToolsDirectory, executable);
+        if (File.Exists(installed)) return installed;
         // Only inspect a known checkout, never unrelated parent directories.
         for (var directory = new DirectoryInfo(baseDirectory); directory is not null; directory = directory.Parent)
         {
