@@ -65,6 +65,36 @@ public class MediaIntegrationTests : IDisposable
     }
     public void Dispose() => Directory.Delete(_directory, true);
 
+    [Theory] [InlineData(ExportProfile.Ffv1, ".mkv")] [InlineData(ExportProfile.H264, ".mp4")]
+    [Trait("Category", "Integration")]
+    public async Task VideoExportPreservesDurationAudioAndLosslessPixels(ExportProfile profile, string extension)
+    {
+        var path = FilePath("source.mkv");
+        await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i",
+            "testsrc=size=64x32:rate=5:duration=1", "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
+            "-c:v", "ffv1", "-pix_fmt", "bgr0", "-c:a", "flac", path]);
+        var source = await new MediaService(_settings, _runner).ProbeAsync(path);
+        var project = new SlicerProject { Source = source, CanvasWidth = 32, CanvasHeight = 64,
+            Export = new(profile), Slices = [Slice.Create("A", new(0, 0, 32, 32), 0, 0), Slice.Create("B", new(32, 0, 32, 32), 0, 32)] };
+        var output = FilePath("video" + extension);
+        await new ExportService(_settings, _runner, new CompositionService()).ExportAsync(project, output);
+        var result = await new MediaService(_settings, _runner).ProbeAsync(output);
+        Assert.Equal(32, result.Width); Assert.Equal(64, result.Height); Assert.True(result.HasAudio);
+        Assert.InRange(result.DurationSeconds, 0.99, 1.1);
+        if (profile == ExportProfile.H264) Assert.Equal("aac", result.AudioCodec);
+        else
+        {
+            var original = await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-i", path, "-map", "0:V:0", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]);
+            var actual = await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-i", output, "-map", "0:V:0", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]);
+            Assert.Equal(5 * 64 * 32 * 3, actual.Length);
+            var expected = new byte[actual.Length];
+            for (var f = 0; f < 5; f++) foreach (var slice in project.Slices) for (var y = 0; y < 32; y++)
+                Buffer.BlockCopy(original, (f * 64 * 32 + y * 64 + slice.Source.X) * 3,
+                    expected, (f * 32 * 64 + (slice.Destination.Y + y) * 32) * 3, 32 * 3);
+            Assert.Equal(expected, actual);
+        }
+    }
+
     [Fact] [Trait("Category", "Integration")]
     public async Task PlaybackStreamsBoundedFramesAndCancels()
     {

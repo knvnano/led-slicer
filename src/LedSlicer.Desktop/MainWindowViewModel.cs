@@ -29,7 +29,8 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
         SourceInfo = $"{Path.GetFileName(path)} · {source.Width} × {source.Height} · {(source.IsImage ? "Фото" : $"{source.DurationSeconds:0.0} с")}";
         Status = "Исходник загружен без масштабирования. Предпросмотр может быть уменьшен.";
         UpdateTimeline();
+        ProfileIndex = (int)Session.Current.Export.Profile;
     }
-    public Task SaveAsync(string path) => store.SaveAsync(path, Session.Current);
+    public Task SaveAsync(string path) => store.SaveAsync(path, Session.Current with { Export = CurrentExportOptions });
     public void Dispose() { PausePlayback(); _exportCancellation?.Cancel(); Session.Changed -= RefreshProject; PreviewBitmap?.Dispose(); }
 }

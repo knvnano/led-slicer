@@ -139,6 +139,8 @@ public partial class MainWindowViewModel
             SourceInfo = $"{Path.GetFileName(actual.Path)} · {actual.Width} × {actual.Height}";
             project = project with { Source = actual };
         }
-        Session.Reset(project); UpdateTimeline(); Status = "Проект загружен.";
+        Session.Reset(project); ProfileIndex = (int)project.Export.Profile; Quality = project.Export.Quality;
+        OutputFps = project.Export.FramesPerSecond; AudioIndex = (int)project.Export.Audio;
+        UpdateTimeline(); Status = "Проект загружен.";
     }
 }

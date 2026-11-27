@@ -7,22 +7,35 @@ namespace LedSlicer.Desktop;
 
 public partial class MainWindowViewModel
 {
-    public string[] Profiles { get; } = ["PNG · точное изображение", "JPEG · изображение с потерями"];
+    public string[] Profiles { get; } = ["PNG · точное изображение", "JPEG · изображение с потерями", "MP4 / H.264 · совместимость", "MKV / FFV1 · без потерь RGB"];
+    public string[] AudioModes { get; } = ["Авто · копировать совместимый звук", "Перекодировать · AAC / FLAC", "Без звука"];
+    [ObservableProperty] private int _quality = 18;
+    [ObservableProperty] private double _outputFps;
+    [ObservableProperty] private int _audioIndex;
     [ObservableProperty] private int _profileIndex;
     [ObservableProperty] private double _exportPercent;
     [ObservableProperty] private string _exportStatus = "Выберите профиль и файл назначения.";
     [ObservableProperty] private bool _isExporting;
     private CancellationTokenSource? _exportCancellation;
-    public string ExportExtension => ProfileIndex == 0 ? ".png" : ".jpg";
+    public string ExportExtension => ProfileIndex switch { 0 => ".png", 1 => ".jpg", 2 => ".mp4", _ => ".mkv" };
+    private ExportOptions CurrentExportOptions => new((ExportProfile)Math.Clamp(ProfileIndex, 0, 3), Quality, OutputFps, (AudioMode)Math.Clamp(AudioIndex, 0, 2));
     public async Task ExportAsync(string path)
     {
         if (IsExporting) return;
-        var snapshot = Project with { Slices = [.. Project.Slices], Export = new((ExportProfile)ProfileIndex) };
+        var snapshot = Project with { Slices = [.. Project.Slices], Export = CurrentExportOptions };
         IsExporting = true; ExportPercent = 0; ExportStatus = "Обработка…";
         using var cancellation = new CancellationTokenSource(); _exportCancellation = cancellation;
         try
         {
-            await exporter.ExportAsync(snapshot, path, new Progress<ExportProgress>(p => ExportPercent = p.Fraction * 100), cancellation.Token);
+            var started = System.Diagnostics.Stopwatch.StartNew();
+            await exporter.ExportAsync(snapshot, path, new Progress<ExportProgress>(p =>
+            {
+                if (!ReferenceEquals(_exportCancellation, cancellation)) return;
+                ExportPercent = p.Fraction * 100;
+                var remaining = p.Fraction > 0.001 ? started.Elapsed.TotalSeconds * (1 - p.Fraction) / p.Fraction : 0;
+                ExportStatus = $"{ExportPercent:0.0}% · {p.Speed} · осталось примерно {TimeSpan.FromSeconds(Math.Clamp(remaining, 0, 31_536_000)):hh\\:mm\\:ss}";
+            }), cancellation.Token);
+            ExportPercent = 100;
             ExportStatus = $"Готово: {path}"; Status = "Экспорт завершён.";
         }
         catch (OperationCanceledException) { ExportStatus = "Экспорт отменён. Итоговый файл не создан."; }
