@@ -12,7 +12,30 @@ public partial class MainWindow : Window
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
+        viewModel.Initialize();
+        SourceCanvas.SliceSelected += viewModel.SelectSlice;
+        OutputCanvas.SliceSelected += viewModel.SelectSlice;
+        SourceCanvas.SliceEdited += viewModel.EditSlice;
+        OutputCanvas.SliceEdited += viewModel.EditSlice;
+        SourceCanvas.RegionCreated += viewModel.CreateSlice;
+        KeyDown += (_, e) =>
+        {
+            if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) && e.Key == Avalonia.Input.Key.Z) { viewModel.Session.Undo(); e.Handled = true; }
+            if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) && e.Key == Avalonia.Input.Key.Y) { viewModel.Session.Redo(); e.Handled = true; }
+        };
         Closed += (_, _) => viewModel.Dispose();
+    }
+    private void GoExport(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Navigation.SelectedIndex = 1;
+    private void FitViews(object? sender, Avalonia.Interactivity.RoutedEventArgs e) { SourceCanvas.Fit(); OutputCanvas.Fit(); }
+    private async void SaveProject(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var file = await StorageProvider.SaveFilePickerAsync(new() { Title = "Сохранить проект", SuggestedFileName = "project.ledslicer.json", DefaultExtension = "ledslicer.json" });
+        if (file?.TryGetLocalPath() is { } path) await RunAsync(async () => { await _viewModel.SaveAsync(path); _viewModel.Session.MarkSaved(); _viewModel.Status = "Проект сохранён."; });
+    }
+    private async void OpenProject(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = "Открыть проект", FileTypeFilter = [new("Led Slicer") { Patterns = ["*.ledslicer.json", "*.json"] }] });
+        if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await RunAsync(() => _viewModel.LoadProjectAsync(path));
     }
     private async void OpenMedia(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

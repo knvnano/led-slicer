@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:LedSlicer.Desktop.Controls"
         x:Class="LedSlicer.Desktop.MainWindow" Title="Led Slicer" Width="1440" Height="900" MinWidth="1100" MinHeight="720">
   <Grid RowDefinitions="72,*,38">
     <Border Background="#151A22" BorderBrush="#29313D" BorderThickness="0,0,0,1" Padding="24,0">
@@ -13,12 +13,62 @@
     </Border>
     <TabControl x:Name="Navigation" Grid.Row="1" TabStripPlacement="Left" Padding="24" Background="#101318">
       <TabItem Header="▧   Редактор">
-        <Grid RowDefinitions="Auto,*" RowSpacing="24">
-          <StackPanel><TextBlock Text="Рабочее пространство" Classes="heading" /><TextBlock Text="Нарежьте исходник и соберите раскладку для вашего экрана." Classes="muted" Margin="0,8,0,0" /></StackPanel>
-          <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*" RowSpacing="16">
-            <StackPanel Orientation="Horizontal" Spacing="10"><Button Content="＋ Открыть медиа" Click="OpenMedia" Classes="primary" /></StackPanel>
-            <TextBlock Grid.Row="1" Text="{Binding SourceInfo}" Classes="muted" />
-            <Border Grid.Row="2" Classes="card"><Image Source="{Binding PreviewBitmap}" Stretch="Uniform" /></Border>
+        <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14">
+          <Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Text="Рабочее пространство" Classes="heading" /><TextBlock Text="{Binding SourceInfo}" Classes="muted" Margin="0,6,0,0" /></StackPanel><Button Grid.Column="1" Content="↗ Экспорт" Click="GoExport" Classes="primary" VerticalAlignment="Center" /></Grid>
+          <WrapPanel Grid.Row="1" Orientation="Horizontal">
+            <Button Content="＋ Открыть медиа" Click="OpenMedia" Margin="0,0,8,8" />
+            <Button Content="Открыть проект" Click="OpenProject" Margin="0,0,8,8" />
+            <Button Content="Сохранить проект" Click="SaveProject" Margin="0,0,8,8" />
+            <Button Content="↶" Command="{Binding UndoCommand}" ToolTip.Tip="Отменить · Ctrl+Z" Margin="0,0,8,8" />
+            <Button Content="↷" Command="{Binding RedoCommand}" ToolTip.Tip="Повторить · Ctrl+Y" Margin="0,0,8,8" />
+            <Button Content="Вписать виды" Click="FitViews" Margin="0,0,8,8" />
+          </WrapPanel>
+          <Grid Grid.Row="2" ColumnDefinitions="*,280" ColumnSpacing="16">
+            <Grid RowDefinitions="Auto,*,Auto,*,Auto" RowSpacing="8">
+              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="01 / ИСХОДНИК" Classes="muted" FontSize="11" LetterSpacing="2" /><CheckBox Grid.Column="1" Content="Рисовать область" IsChecked="{Binding DrawMode}" /></Grid>
+              <Border Grid.Row="1" BorderBrush="#303949" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                <local:SliceCanvas x:Name="SourceCanvas" Project="{Binding Project}" Preview="{Binding PreviewBitmap}" SelectedId="{Binding SelectedId}" DrawMode="{Binding DrawMode}" SnapSize="{Binding Settings.Current.SnapSize}" />
+              </Border>
+              <Grid Grid.Row="2" ColumnDefinitions="*,Auto"><TextBlock Text="02 / ВЫХОДНОЙ ХОЛСТ" Classes="muted" FontSize="11" LetterSpacing="2" /><TextBlock Grid.Column="1" Text="{Binding CanvasInfo}" Classes="muted" FontSize="11" /></Grid>
+              <Border Grid.Row="3" BorderBrush="#303949" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                <local:SliceCanvas x:Name="OutputCanvas" Project="{Binding Project}" Preview="{Binding PreviewBitmap}" SelectedId="{Binding SelectedId}" IsOutput="True" SnapSize="{Binding Settings.Current.SnapSize}" />
+              </Border>
+              <StackPanel Grid.Row="4" Spacing="8">
+                <TextBlock Text="Колёсико — масштаб · средняя кнопка — перемещение вида · стрелки — 1 px · двойной щелчок — вписать" Classes="muted" FontSize="11" />
+                <Border x:Name="PlaybackPanel" />
+              </StackPanel>
+            </Grid>
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Spacing="12">
+                <Border Classes="card" Padding="14"><StackPanel Spacing="8">
+                  <TextBlock Text="Холст" FontWeight="SemiBold" />
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="8"><NumericUpDown Value="{Binding CanvasWidth}" Minimum="1" Maximum="32768" FormatString="0" ToolTip.Tip="Ширина холста" /><NumericUpDown Grid.Column="1" Value="{Binding CanvasHeight}" Minimum="1" Maximum="32768" FormatString="0" ToolTip.Tip="Высота холста" /></Grid>
+                  <Button Content="Применить размер" Command="{Binding ApplyCanvasCommand}" HorizontalAlignment="Stretch" />
+                  <Grid ColumnDefinitions="72,*" ColumnSpacing="8"><NumericUpDown Value="{Binding SplitCount}" Minimum="1" Maximum="128" FormatString="0" /><Button Grid.Column="1" Content="Равные части ↓" Command="{Binding EqualSplitCommand}" /></Grid>
+                  <Button Content="Пресет 5616 → 2496" Command="{Binding LedPresetCommand}" HorizontalAlignment="Stretch" />
+                </StackPanel></Border>
+                <Border Classes="card" Padding="14"><StackPanel Spacing="8">
+                  <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Фрагменты" FontWeight="SemiBold" /><Button Grid.Column="1" Content="＋" Command="{Binding AddSliceCommand}" Padding="8,2" /></Grid>
+                  <ComboBox ItemsSource="{Binding Project.Slices}" SelectedItem="{Binding SelectedSlice}" HorizontalAlignment="Stretch"><ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+                  <TextBox Text="{Binding SliceName}" PlaceholderText="Название" />
+                  <TextBlock Text="Вырезать · X / Y / W / H" Classes="muted" FontSize="11" />
+                  <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                    <NumericUpDown Value="{Binding SourceX}" Minimum="0" Maximum="32768" FormatString="0" /><NumericUpDown Grid.Column="1" Value="{Binding SourceY}" Minimum="0" Maximum="32768" FormatString="0" />
+                    <NumericUpDown Grid.Row="1" Value="{Binding SourceWidth}" Minimum="1" Maximum="32768" FormatString="0" /><NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding SourceHeight}" Minimum="1" Maximum="32768" FormatString="0" />
+                  </Grid>
+                  <TextBlock Text="Разместить · X / Y / W / H" Classes="muted" FontSize="11" />
+                  <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                    <NumericUpDown Value="{Binding DestinationX}" Minimum="-32768" Maximum="32768" FormatString="0" /><NumericUpDown Grid.Column="1" Value="{Binding DestinationY}" Minimum="-32768" Maximum="32768" FormatString="0" />
+                    <NumericUpDown Grid.Row="1" Value="{Binding DestinationWidth}" Minimum="1" Maximum="32768" FormatString="0" IsEnabled="{Binding AllowScaling}" /><NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding DestinationHeight}" Minimum="1" Maximum="32768" FormatString="0" IsEnabled="{Binding AllowScaling}" />
+                  </Grid>
+                  <CheckBox Content="Разрешить масштабирование" IsChecked="{Binding AllowScaling}" FontSize="12" />
+                  <CheckBox Content="Заблокировать" IsChecked="{Binding Locked}" FontSize="12" />
+                  <Button Content="Применить фрагмент" Command="{Binding ApplySelectedCommand}" HorizontalAlignment="Stretch" Classes="primary" />
+                  <WrapPanel><Button Content="Копия" Command="{Binding DuplicateSliceCommand}" Margin="0,0,8,8" /><Button Content="Удалить" Command="{Binding DeleteSliceCommand}" Margin="0,0,0,8" /><Button Content="Слой ↓" Command="{Binding LowerSliceCommand}" Margin="0,0,8,0" /><Button Content="Слой ↑" Command="{Binding RaiseSliceCommand}" /></WrapPanel>
+                </StackPanel></Border>
+                <TextBlock Text="{Binding ValidationText}" Foreground="#FFC783" TextWrapping="Wrap" FontSize="11" />
+              </StackPanel>
+            </ScrollViewer>
           </Grid>
         </Grid>
       </TabItem>

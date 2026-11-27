@@ -29,5 +29,5 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
         Status = "Исходник загружен без масштабирования. Предпросмотр может быть уменьшен.";
     }
     public Task SaveAsync(string path) => store.SaveAsync(path, Session.Current);
-    public void Dispose() => PreviewBitmap?.Dispose();
+    public void Dispose() { Session.Changed -= RefreshProject; PreviewBitmap?.Dispose(); }
 }
