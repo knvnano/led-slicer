@@ -5,6 +5,18 @@ namespace LedSlicer.Tests;
 
 public class ProbeTests
 {
+    [Fact] public void VideoTimelineDoesNotFollowLongerAudioTrack()
+    {
+        var source = MediaService.ParseProbe("input.mp4", """
+        {"streams":[{"codec_type":"video","width":320,"height":160,"duration":"1.0","avg_frame_rate":"0/0","r_frame_rate":"25/1"},
+        {"codec_type":"audio","duration":"2.0"}],"format":{"duration":"2.0"}}
+        """);
+        Assert.Equal(1, source.DurationSeconds); Assert.Equal(25, source.FramesPerSecond);
+        var mkv = MediaService.ParseProbe("input.mkv", """
+        {"streams":[{"codec_type":"video","width":320,"height":160,"tags":{"DURATION":"00:00:01.000000000"}}],"format":{"duration":"2.0"}}
+        """);
+        Assert.Equal(1, mkv.DurationSeconds);
+    }
     [Theory] [InlineData(5616, 468)] [InlineData(100, 1000000)] [InlineData(32768, 3000)]
     public void PreviewBoundsBothDimensions(int width, int height)
     {

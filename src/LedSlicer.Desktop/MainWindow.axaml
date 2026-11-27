@@ -12,6 +12,7 @@
     <Style Selector="Button.addLayer:pointerover /template/ Border#AddLayerChrome"><Setter Property="Background" Value="#ACF5DC" /></Style>
     <Style Selector="Button.addLayer:pressed /template/ Border#AddLayerChrome"><Setter Property="Background" Value="#62CAA7" /></Style>
     <Style Selector="Button.addLayer:disabled"><Setter Property="Opacity" Value="0.4" /></Style>
+    <Style Selector="Button.transport"><Setter Property="Padding" Value="0" /><Setter Property="Height" Value="32" /><Setter Property="MinHeight" Value="32" /><Setter Property="MinWidth" Value="32" /><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" /><Setter Property="FontSize" Value="15" /></Style>
   </Window.Styles>
   <Grid RowDefinitions="72,Auto,*,38">
     <Border Background="#151A22" BorderBrush="#29313D" BorderThickness="0,0,0,1" Padding="24,0">
@@ -62,15 +63,21 @@
               </Border>
               <StackPanel Grid.Row="4" Spacing="8">
                 <TextBlock Text="Колёсико — масштаб · средняя кнопка — перемещение вида · стрелки — 1 px · двойной щелчок — вписать" Classes="muted" FontSize="11" />
-                <Grid x:Name="PlaybackPanel" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" IsVisible="{Binding IsVideo}">
-                  <Button Content="{Binding PlayLabel}" Command="{Binding TogglePlaybackCommand}" />
-                  <Slider Grid.Column="1" Minimum="0" Maximum="{Binding Duration}" Value="{Binding PlaybackPosition}" />
-                  <TextBlock Grid.Column="2" Text="{Binding TimeLabel}" VerticalAlignment="Center" FontSize="11" Classes="muted" />
-                </Grid>
               </StackPanel>
             </Grid>
             <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
               <StackPanel Spacing="9" Classes="compactInspector">
+                <Border x:Name="PlaybackPanel" Classes="card" Padding="10"><StackPanel Spacing="7">
+                  <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Воспроизведение" FontSize="12" FontWeight="SemiBold" /><TextBlock Grid.Column="1" Text="Оба холста" Classes="muted" FontSize="10" /></Grid>
+                  <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
+                    <Button x:Name="PlayButton" Content="▶" Command="{Binding PlayCommand}" Classes="transport primary" ToolTip.Tip="Воспроизвести на обоих холстах" AutomationProperties.Name="Воспроизвести" />
+                    <Button x:Name="PauseButton" Grid.Column="1" Content="Ⅱ" Command="{Binding PauseCommand}" Classes="transport" ToolTip.Tip="Пауза — сохранить текущий кадр" AutomationProperties.Name="Пауза" />
+                    <Button x:Name="FirstFrameButton" Grid.Column="2" Content="|◀" Command="{Binding FirstFrameCommand}" Classes="transport" ToolTip.Tip="Первый кадр" AutomationProperties.Name="Первый кадр" />
+                    <Button x:Name="LastFrameButton" Grid.Column="3" Content="▶|" Command="{Binding LastFrameCommand}" Classes="transport" ToolTip.Tip="Последний кадр" AutomationProperties.Name="Последний кадр" />
+                  </Grid>
+                  <Slider x:Name="PlaybackLocator" Minimum="0" Maximum="{Binding LastFramePosition}" Value="{Binding PlaybackPosition}" IsEnabled="{Binding CanPlayback}" SmallChange="0.04" LargeChange="1" ToolTip.Tip="Позиция воспроизведения — перемотка обоих холстов" />
+                  <TextBlock Text="{Binding TimeLabel}" Classes="muted" FontSize="10" HorizontalAlignment="Center" />
+                </StackPanel></Border>
                 <Border Classes="card" Padding="10"><StackPanel Spacing="7">
                   <TextBlock Text="Холст" FontWeight="SemiBold" FontSize="12" />
                   <Grid ColumnDefinitions="*,*" ColumnSpacing="7">

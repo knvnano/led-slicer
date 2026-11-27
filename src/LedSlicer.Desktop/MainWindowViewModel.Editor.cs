@@ -21,6 +21,7 @@ public partial class MainWindowViewModel
     public string CanvasInfo => $"{Project.CanvasWidth} × {Project.CanvasHeight} · {Project.Slices.Length} фрагм.";
     public void Initialize()
     {
+        InitializePlayback();
         Session.Changed += RefreshProject; RefreshProject();
         InitializeSettings(); log.Added += LogAdded; RefreshLogs();
     }

@@ -2,8 +2,10 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LedSlicer.Application;
 
 namespace LedSlicer.Desktop;
 
@@ -12,71 +14,76 @@ public partial class MainWindowViewModel
     [ObservableProperty] private bool _isPlaying;
     [ObservableProperty] private double _playbackPosition;
     [ObservableProperty] private double _duration;
-    private CancellationTokenSource? _playbackCancellation, _seekCancellation;
-    private int _previewVersion;
+    [ObservableProperty] private double _lastFramePosition;
     private bool _settingPosition;
     public bool IsVideo => Project.Source is { IsImage: false };
-    public string PlayLabel => IsPlaying ? "Ⅱ Пауза" : "▶ Смотреть";
-    public string TimeLabel => $"{TimeSpan.FromSeconds(Math.Max(0, PlaybackPosition)):hh\\:mm\\:ss} / {TimeSpan.FromSeconds(Math.Max(0, Duration)):hh\\:mm\\:ss}";
-    partial void OnIsPlayingChanged(bool value) => OnPropertyChanged(nameof(PlayLabel));
+    public bool CanPlayback => IsVideo && !IsBusy;
+    public bool CanPause => CanPlayback && IsPlaying;
+    public string TimeLabel => $"{FormatTime(PlaybackPosition)} / {FormatTime(Duration)}";
+    private static string FormatTime(double seconds)
+    {
+        var time = TimeSpan.FromSeconds(Math.Max(0, seconds));
+        return $"{(int)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}.{time.Milliseconds:000}";
+    }
+    private void InitializePlayback()
+    {
+        playback.FrameReady += PlaybackFrameReady;
+        playback.StateChanged += PlaybackStateChanged;
+        playback.Failed += PlaybackFailed;
+    }
+    partial void OnIsBusyChanged(bool value) => NotifyPlaybackCommands();
+    partial void OnIsPlayingChanged(bool value) => NotifyPlaybackCommands();
+    private void NotifyPlaybackCommands()
+    {
+        OnPropertyChanged(nameof(CanPlayback)); OnPropertyChanged(nameof(CanPause));
+        PlayCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged();
+        FirstFrameCommand.NotifyCanExecuteChanged(); LastFrameCommand.NotifyCanExecuteChanged();
+    }
     partial void OnPlaybackPositionChanged(double value)
     {
         OnPropertyChanged(nameof(TimeLabel));
-        if (!_settingPosition && Project.Source is { IsImage: false }) { PausePlayback(); _ = SeekAsync(value); }
+        if (!_settingPosition && CanPlayback) _ = playback.SeekAsync(value);
     }
     private void UpdateTimeline()
     {
-        PausePlayback(); Duration = Project.Source?.DurationSeconds ?? 0;
-        _settingPosition = true; PlaybackPosition = 0; _settingPosition = false;
-        OnPropertyChanged(nameof(IsVideo)); OnPropertyChanged(nameof(TimeLabel));
+        playback.Load(Project.Source); OnPropertyChanged(nameof(IsVideo)); NotifyPlaybackCommands();
     }
-    [RelayCommand] private void TogglePlayback()
+    [RelayCommand(CanExecute = nameof(CanPlayback))] private Task PlayAsync() => playback.PlayAsync();
+    [RelayCommand(CanExecute = nameof(CanPause))] private void Pause() => playback.Pause();
+    [RelayCommand(CanExecute = nameof(CanPlayback))] private Task FirstFrameAsync() => playback.SeekAsync(0);
+    [RelayCommand(CanExecute = nameof(CanPlayback))] private Task LastFrameAsync() => playback.SeekAsync(playback.State.LastFramePosition);
+    private void PausePlayback() => playback.Pause();
+    private void PlaybackStateChanged(PlaybackState state)
     {
-        if (IsPlaying) PausePlayback(); else if (IsVideo && !IsBusy) _ = PlayAsync();
-    }
-    private void PausePlayback()
-    {
-        _playbackCancellation?.Cancel(); _seekCancellation?.Cancel();
-        _previewVersion++; IsPlaying = false;
-    }
-    private async Task SeekAsync(double seconds)
-    {
-        if (Project.Source is not { } source) return;
-        var version = ++_previewVersion;
-        using var cancellation = new CancellationTokenSource(); _seekCancellation = cancellation;
-        try
+        void Apply()
         {
-            await Task.Delay(100, cancellation.Token);
-            var bytes = await preview.GetFrameAsync(source, Math.Clamp(seconds, 0, Math.Max(0, Duration - 0.001)), cancellation.Token);
-            if (version != _previewVersion) return;
-            using var stream = new MemoryStream(bytes); ReplacePreview(new Bitmap(stream));
+            if (_disposed || state.Generation != playback.State.Generation) return;
+            IsPlaying = state.IsPlaying; Duration = state.Duration; LastFramePosition = state.LastFramePosition;
+            _settingPosition = true;
+            try { PlaybackPosition = state.Position; }
+            finally { _settingPosition = false; }
+            OnPropertyChanged(nameof(TimeLabel));
         }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { if (version == _previewVersion) Status = ex.Message; }
-        finally { if (ReferenceEquals(_seekCancellation, cancellation)) _seekCancellation = null; }
+        if (Dispatcher.UIThread.CheckAccess()) Apply(); else Dispatcher.UIThread.Post(Apply);
     }
-    private async Task PlayAsync()
+    private async Task PlaybackFrameReady(PlaybackVisual frame)
     {
-        if (Project.Source is not { } source) return;
-        PausePlayback(); var version = ++_previewVersion;
-        using var cancellation = new CancellationTokenSource(); _playbackCancellation = cancellation;
-        IsPlaying = true;
-        try
+        await Dispatcher.UIThread.InvokeAsync(() =>
         {
-            var start = PlaybackPosition >= Duration - 0.1 ? 0 : PlaybackPosition;
-            await foreach (var frame in preview.StreamAsync(source, start, cancellation.Token))
+            if (_disposed || frame.Generation != playback.State.Generation) return;
+            if (frame.Raw is { } raw)
             {
-                if (version != _previewVersion) break;
-                var bitmap = new WriteableBitmap(new PixelSize(frame.Width, frame.Height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
+                var bitmap = new WriteableBitmap(new PixelSize(raw.Width, raw.Height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Opaque);
                 using (var locked = bitmap.Lock())
-                    for (var y = 0; y < frame.Height; y++) Marshal.Copy(frame.Bgra, y * frame.Width * 4, locked.Address + y * locked.RowBytes, frame.Width * 4);
+                    for (var y = 0; y < raw.Height; y++) Marshal.Copy(raw.Bgra, y * raw.Width * 4, locked.Address + y * locked.RowBytes, raw.Width * 4);
                 ReplacePreview(bitmap);
-                _settingPosition = true; PlaybackPosition = frame.Seconds; _settingPosition = false;
             }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { if (version == _previewVersion) Status = ex.Message; }
-        finally { if (ReferenceEquals(_playbackCancellation, cancellation)) { _playbackCancellation = null; IsPlaying = false; } }
+            else if (frame.Png is { } png)
+            {
+                using var stream = new MemoryStream(png); ReplacePreview(new Bitmap(stream));
+            }
+        });
     }
+    private void PlaybackFailed(Exception exception) => Dispatcher.UIThread.Post(() => { if (!_disposed) ReportError(exception); });
     private void ReplacePreview(Bitmap bitmap) { var old = PreviewBitmap; PreviewBitmap = bitmap; old?.Dispose(); }
 }

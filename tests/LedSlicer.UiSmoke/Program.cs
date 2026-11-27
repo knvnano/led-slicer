@@ -46,7 +46,7 @@ internal static class Program
         }
         using var log = new LogFeed(Path.Combine(output, "logs"));
         var runner = new ProcessRunner(log); var media = new MediaService(settings, runner); var session = new ProjectSession();
-        using var vm = new MainWindowViewModel(session, media, media, new JsonProjectStore(), settings, new ExportService(settings, runner, new CompositionService()), log);
+        using var vm = new MainWindowViewModel(session, media, media, new JsonProjectStore(), settings, new ExportService(settings, runner, new CompositionService()), log, new PlaybackService(media));
         var window = new MainWindow(vm); window.Show(); Dispatcher.UIThread.RunJobs();
         await vm.CheckStartupToolsAsync();
         Require(!vm.AddSliceCommand.CanExecute(null), "Add layer must be unavailable before importing media.");
@@ -82,11 +82,42 @@ internal static class Program
         navigation.SelectedIndex = 0; TestLayerCards(vm, window, output);
         session.MarkSaved(); window.Close(); TestCanvasGestures(); TestMagnetAndSharedBoundary();
         await TestMissingEngineStartupAsync(output, settings, media, runner, log);
+        await TestVideoPlaybackAsync(output, settings, media, runner, log);
+    }
+    private static async Task TestVideoPlaybackAsync(string output, ISettingsService settings, MediaService media, ProcessRunner runner, ILogFeed log)
+    {
+        var path = Path.Combine(output, "preview-motion.mkv");
+        await runner.RunAsync(settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x160:rate=12:duration=2", "-c:v", "ffv1", "-pix_fmt", "bgr0", path]);
+        using var vm = new MainWindowViewModel(new ProjectSession(), media, media, new JsonProjectStore(), settings,
+            new ExportService(settings, runner, new CompositionService()), log, new PlaybackService(media));
+        var window = new MainWindow(vm); window.Show(); await vm.CheckStartupToolsAsync(); await vm.ImportAsync(path);
+        vm.SplitCount = 2; vm.EqualSplitCommand.Execute(null);
+        var source = window.FindControl<SliceCanvas>("SourceCanvas")!; var result = window.FindControl<SliceCanvas>("OutputCanvas")!;
+        var initial = vm.PreviewBitmap;
+        var playing = vm.PlayCommand.ExecuteAsync(null);
+        await WaitUntilAsync(() => vm.PlaybackPosition > 0.08 && !ReferenceEquals(initial, vm.PreviewBitmap));
+        Require(ReferenceEquals(source.Preview, result.Preview) && ReferenceEquals(source.Preview, vm.PreviewBitmap), "Both canvases must use the same current video frame.");
+        using (var image = window.CaptureRenderedFrame()) image!.Save(Path.Combine(output, "video-playing.png"), PngBitmapEncoderOptions.Default);
+        vm.PauseCommand.Execute(null); await playing.WaitAsync(TimeSpan.FromSeconds(5));
+        var paused = vm.PreviewBitmap; var position = vm.PlaybackPosition; await Task.Delay(120);
+        Require(!vm.IsPlaying && ReferenceEquals(paused, vm.PreviewBitmap) && position == vm.PlaybackPosition, "Pause must hold both views at the current frame.");
+        await vm.FirstFrameCommand.ExecuteAsync(null); Require(vm.PlaybackPosition == 0, "First-frame command did not rewind.");
+        await vm.LastFrameCommand.ExecuteAsync(null);
+        Require(Math.Abs(vm.PlaybackPosition - vm.LastFramePosition) < 0.0001 && ReferenceEquals(source.Preview, result.Preview), "Last-frame command must seek both canvases together.");
+        var last = vm.PreviewBitmap; vm.PlaybackPosition = 0.5;
+        await WaitUntilAsync(() => !ReferenceEquals(last, vm.PreviewBitmap));
+        Require(ReferenceEquals(source.Preview, result.Preview), "Locator seek split the canvas preview frames.");
+        vm.Session.MarkSaved(); window.Close();
+    }
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var timeout = DateTime.UtcNow.AddSeconds(8);
+        while (!condition()) { if (DateTime.UtcNow >= timeout) throw new TimeoutException("Video preview did not update."); await Task.Delay(20); }
     }
     private static async Task TestMissingEngineStartupAsync(string output, ISettingsService settings, IPreviewService preview, ProcessRunner runner, ILogFeed log)
     {
         var probe = new StartupProbe();
-        using var vm = new MainWindowViewModel(new ProjectSession(), probe, preview, new JsonProjectStore(), settings, new ExportService(settings, runner, new CompositionService()), log);
+        using var vm = new MainWindowViewModel(new ProjectSession(), probe, preview, new JsonProjectStore(), settings, new ExportService(settings, runner, new CompositionService()), log, new PlaybackService(preview));
         var window = new MainWindow(vm); window.Show(); await vm.CheckStartupToolsAsync();
         Require(vm.EngineMissing && vm.HasError && vm.ErrorNeedsSettings, "Startup must report unavailable FFmpeg.");
         Require(vm.FfmpegInstallInstructions.Contains(vm.FfmpegInstallDirectory) && vm.FfmpegDownloadUrl == "https://ffmpeg.org/download.html", "Installation message must provide directory and download link.");
@@ -203,4 +234,3 @@ internal static class Program
         }
     }
 }
-

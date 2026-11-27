@@ -45,8 +45,14 @@ public sealed partial class MediaService(ISettingsService settings, ProcessRunne
         if (Math.Abs(rotation % 180) == 90) (width, height) = (height, width);
         if (width <= 0 || height <= 0 || (long)width * height > 100_000_000) throw new InvalidDataException("Некорректный или слишком большой кадр (лимит 100 Мп).");
         var duration = Number(Text(stream, "duration"));
-        if (root.TryGetProperty("format", out var format)) duration = Math.Max(duration, Number(Text(format, "duration")));
+        if (duration <= 0 && stream.TryGetProperty("tags", out var tags))
+        {
+            var parts = Text(tags, "DURATION").Split(':');
+            if (parts.Length == 3) duration = Number(parts[0]) * 3600 + Number(parts[1]) * 60 + Number(parts[2]);
+        }
+        if (duration <= 0 && root.TryGetProperty("format", out var format)) duration = Number(Text(format, "duration"));
         var fps = Fraction(Text(stream, "avg_frame_rate"));
+        if (fps <= 0) fps = Fraction(Text(stream, "r_frame_rate"));
         var audio = streams.FirstOrDefault(x => Text(x, "codec_type") == "audio");
         var ext = Path.GetExtension(path).ToLowerInvariant();
         var image = new[] { ".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp" }.Contains(ext)
