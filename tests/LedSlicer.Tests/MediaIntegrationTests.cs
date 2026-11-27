@@ -65,6 +65,20 @@ public class MediaIntegrationTests : IDisposable
     }
     public void Dispose() => Directory.Delete(_directory, true);
 
+    [Fact] [Trait("Category", "Integration")]
+    public async Task HourLongVideoExportsAndSeeksAtTheEnd()
+    {
+        var path = FilePath("one-hour.mkv");
+        await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=64x32:rate=1:duration=3600", "-c:v", "ffv1", "-pix_fmt", "bgr0", path]);
+        var service = new MediaService(_settings, _runner); var source = await service.ProbeAsync(path);
+        Assert.InRange(source.DurationSeconds, 3599.9, 3600.1);
+        Assert.NotEmpty(await service.GetFrameAsync(source, source.DurationSeconds));
+        var project = new SlicerProject { Source = source, CanvasWidth = 32, CanvasHeight = 64, Export = new(ExportProfile.Ffv1),
+            Slices = [Slice.Create("A", new(0, 0, 32, 32), 0, 0), Slice.Create("B", new(32, 0, 32, 32), 0, 32)] };
+        var output = FilePath("one-hour-output.mkv"); await new ExportService(_settings, _runner, new CompositionService()).ExportAsync(project, output);
+        Assert.InRange((await service.ProbeAsync(output)).DurationSeconds, 3599.9, 3600.1);
+    }
+
     [Fact] public async Task DeepColorAndHdrAreNotSilentlyConvertedInExactMode()
     {
         var project = SlicerProject.LedPreset(new("source.png", 5616, 468, BitDepth: 16));

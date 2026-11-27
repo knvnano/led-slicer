@@ -85,6 +85,7 @@ public partial class MainWindow : Window
     private bool _confirmingClose;
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
+        if (_viewModel.IsBusy) { e.Cancel = true; _viewModel.Status = "Дождитесь завершения загрузки или сохранения."; return; }
         if (_allowClose || (!_viewModel.Session.IsDirty && !_viewModel.IsExporting)) return;
         e.Cancel = true;
         if (_confirmingClose) return;

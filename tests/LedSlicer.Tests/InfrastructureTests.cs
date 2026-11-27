@@ -18,6 +18,8 @@ public class InfrastructureTests
             Assert.Equal(800, loaded.Current.PreviewMaxWidth); Assert.False(loaded.Current.Animations);
             await Assert.ThrowsAsync<ArgumentException>(() => service.SaveAsync(new(PreviewMaxWidth: 0)));
             Assert.Equal(800, service.Current.PreviewMaxWidth);
+            await File.WriteAllTextAsync(path, "{\"PreviewMaxWidth\":0}");
+            Assert.Equal(1600, new SettingsService(path).Current.PreviewMaxWidth);
         }
         finally { if (Directory.Exists(directory)) Directory.Delete(directory, true); }
     }

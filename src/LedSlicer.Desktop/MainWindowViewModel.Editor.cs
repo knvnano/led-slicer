@@ -134,6 +134,8 @@ public partial class MainWindowViewModel
             {
                 var old = PreviewBitmap; PreviewBitmap = null; old?.Dispose();
                 Session.Reset(project); UpdateTimeline(); SourceInfo = "Исходник не найден: " + source.Path;
+                ProfileIndex = (int)project.Export.Profile; Quality = project.Export.Quality;
+                OutputFps = project.Export.FramesPerSecond; AudioIndex = (int)project.Export.Audio;
                 Status = "Проект открыт. Нажмите «Найти исходник», чтобы восстановить связь.";
                 return;
             }

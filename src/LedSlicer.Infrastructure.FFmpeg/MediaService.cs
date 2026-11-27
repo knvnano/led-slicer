@@ -63,11 +63,17 @@ public sealed partial class MediaService(ISettingsService settings, ProcessRunne
     public async Task<byte[]> GetFrameAsync(MediaSource source, double seconds, CancellationToken cancellationToken = default)
     {
         var size = PreviewGeometry.Fit(source.Width, source.Height, settings.Current.PreviewMaxWidth);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
         var args = new List<string> { "-v", "error", "-nostdin" };
-        if (!source.IsImage) args.AddRange(["-ss", Math.Max(0, seconds).ToString("0.######", CultureInfo.InvariantCulture)]);
+        if (!source.IsImage)
+        {
+            var lastFrame = source.DurationSeconds > 0 ? Math.Max(0, source.DurationSeconds - 1 / Math.Max(1, source.FramesPerSecond)) : Math.Max(0, seconds);
+            args.AddRange(["-ss", Math.Clamp(seconds, 0, lastFrame).ToString("0.######", CultureInfo.InvariantCulture)]);
+        }
         args.AddRange(["-i", source.Path, "-map", "0:V:0", "-frames:v", "1", "-vf",
             $"scale={size.Width}:{size.Height},setsar=1", "-f", "image2pipe", "-c:v", "png", "pipe:1"]);
-        return await runner.RunAsync(settings.Current.FfmpegPath, args, cancellationToken);
+        return await runner.RunAsync(settings.Current.FfmpegPath, args, timeout.Token);
     }
     private static string Text(JsonElement element, string name) => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) ? value.ToString() : "";
     private static double Number(string value) => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) && double.IsFinite(result) ? result : 0;
