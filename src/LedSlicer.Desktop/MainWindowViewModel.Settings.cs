@@ -33,6 +33,7 @@ public partial class MainWindowViewModel
         try
         {
             await Settings.SaveAsync(new(FfmpegPath.Trim(), FfprobePath.Trim(), PreviewWidth, Animations, SnapSize));
+            FfmpegPath = Settings.Current.FfmpegPath; FfprobePath = Settings.Current.FfprobePath;
             AnimationsChanged?.Invoke(Animations); OnPropertyChanged(nameof(Settings));
             SettingsStatus = "Настройки сохранены."; log.Write("INFO", SettingsStatus);
         }
@@ -40,7 +41,7 @@ public partial class MainWindowViewModel
     }
     [RelayCommand] private async Task CheckToolsAsync()
     {
-        try { var tools = await probe.CheckToolsAsync(); ToolsInfo = tools.FfmpegVersion + "\n" + tools.FfprobeVersion; log.Write("INFO", ToolsInfo); }
+        try { var tools = await probe.CheckToolsAsync(); ToolsInfo = tools.FfmpegVersion + "\n" + tools.FfprobeVersion; DismissError(); Status = "FFmpeg и ffprobe доступны."; log.Write("INFO", ToolsInfo); }
         catch (Exception ex) { ToolsInfo = ex.Message; ReportError(ex); }
     }
     partial void OnLogSearchChanged(string value) => RefreshLogs();

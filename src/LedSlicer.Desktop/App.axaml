@@ -1,4 +1,4 @@
-<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:LedSlicer.Desktop.Controls"
              x:Class="LedSlicer.Desktop.App" RequestedThemeVariant="Dark">
   <Application.Resources>
     <Color x:Key="SystemAccentColor">#85E6C4</Color>
@@ -11,6 +11,21 @@
     <Style Selector="TextBlock.heading"><Setter Property="FontSize" Value="28" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
     <Style Selector="Button"><Setter Property="CornerRadius" Value="7" /><Setter Property="Padding" Value="14,9" /></Style>
     <Style Selector="Button.primary"><Setter Property="Background" Value="#85E6C4" /><Setter Property="Foreground" Value="#10251D" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="local|CompactNumberBox">
+      <Setter Property="Background" Value="#10151D" /><Setter Property="BorderBrush" Value="#3B4657" /><Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="NumberBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" ClipToBounds="True">
+            <TextBox Name="PART_TextBox" Text="{Binding Text, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" IsReadOnly="{TemplateBinding IsReadOnly}"
+                     MinWidth="0" MinHeight="0" Padding="{TemplateBinding Padding}" BorderThickness="0" Background="Transparent" FontSize="{TemplateBinding FontSize}"
+                     Foreground="{TemplateBinding Foreground}" VerticalContentAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="local|CompactNumberBox:pointerover /template/ Border#NumberBorder"><Setter Property="BorderBrush" Value="#65768F" /></Style>
+    <Style Selector="local|CompactNumberBox:focus-within /template/ Border#NumberBorder"><Setter Property="BorderBrush" Value="#85E6C4" /></Style>
+    <Style Selector="local|CompactNumberBox:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
     <Style Selector="TabItem"><Setter Property="Padding" Value="18,14" /><Setter Property="MinWidth" Value="180" /></Style>
     <Style Selector="Window.animate TabItem /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Transitions"><Transitions><BrushTransition Property="Background" Duration="0:0:0.18" /></Transitions></Setter>

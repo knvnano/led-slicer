@@ -15,7 +15,9 @@ public partial class MainWindowViewModel
     [ObservableProperty] private int _canvasHeight = 1080;
     [ObservableProperty] private int _splitCount = 3;
     public Guid? SelectedId => SelectedSlice?.Id;
-    public string ValidationText => string.Join("\n", Project.Validate());
+    public bool HasSource => Project.Source is not null;
+    public bool CanAddLayer => HasSource && Project.Slices.Length < 128;
+    public string ValidationText => HasSource ? string.Join("\n", Project.Validate()) : "";
     public string CanvasInfo => $"{Project.CanvasWidth} × {Project.CanvasHeight} · {Project.Slices.Length} фрагм.";
     public void Initialize()
     {
@@ -30,6 +32,7 @@ public partial class MainWindowViewModel
         CanvasWidth = Project.CanvasWidth; CanvasHeight = Project.CanvasHeight;
         OnPropertyChanged(nameof(ValidationText)); OnPropertyChanged(nameof(CanvasInfo));
         OnPropertyChanged(nameof(SelectedId));
+        OnPropertyChanged(nameof(HasSource)); OnPropertyChanged(nameof(CanAddLayer)); AddSliceCommand.NotifyCanExecuteChanged();
     }
     partial void OnSelectedSliceChanged(Slice? value)
     {
@@ -86,7 +89,7 @@ public partial class MainWindowViewModel
         var slice = Slice.Create($"Фрагмент {Project.Slices.Length + 1}", rect, 0, 0);
         Session.Apply(Project with { Slices = [.. Project.Slices, slice] }); SelectSlice(slice.Id); DrawMode = false;
     }
-    [RelayCommand] private void AddSlice()
+    [RelayCommand(CanExecute = nameof(CanAddLayer))] private void AddSlice()
     {
         if (Project.Source is not { } source) { Status = "Сначала откройте исходник."; return; }
         CreateSlice(new(0, 0, Math.Max(1, source.Width / 3), source.Height));

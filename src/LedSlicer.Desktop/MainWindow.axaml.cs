@@ -36,6 +36,7 @@ public partial class MainWindow : Window
         Closed += (_, _) => viewModel.Dispose();
     }
     private void GoExport(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Navigation.SelectedIndex = 1;
+    private void GoSettings(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Navigation.SelectedIndex = 2;
     private void CanvasNumberFinished(object? sender, EventArgs e) => _viewModel.ApplyCanvasCommand.Execute(null);
     private async void ExportFile(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

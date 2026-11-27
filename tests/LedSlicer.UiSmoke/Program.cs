@@ -33,17 +33,40 @@ internal static class Program
     private static async Task RunAsync(string[] args)
     {
         var output = Path.GetFullPath(args.ElementAtOrDefault(0) ?? "artifacts/ui"); Directory.CreateDirectory(output);
-        var settings = new SettingsService(Path.Combine(output, "settings.json"));
-        await settings.SaveAsync(new(Environment.GetEnvironmentVariable("LEDSLICER_FFMPEG") ?? "ffmpeg", Environment.GetEnvironmentVariable("LEDSLICER_FFPROBE") ?? "ffprobe"));
+        var settingsPath = Path.Combine(output, "settings.json");
+        if (args.Contains("--default-tools"))
+            await File.WriteAllTextAsync(settingsPath, System.Text.Json.JsonSerializer.Serialize(new AppSettings()));
+        var settings = new SettingsService(settingsPath);
+        if (!args.Contains("--default-tools"))
+            await settings.SaveAsync(new(Environment.GetEnvironmentVariable("LEDSLICER_FFMPEG") ?? "ffmpeg", Environment.GetEnvironmentVariable("LEDSLICER_FFPROBE") ?? "ffprobe"));
+        else
+        {
+            Require(File.Exists(settings.Current.FfmpegPath) && File.Exists(settings.Current.FfprobePath), "Default Debug settings did not discover tools.");
+            Console.WriteLine($"Default tools: {settings.Current.FfmpegPath}; {settings.Current.FfprobePath}");
+        }
         using var log = new LogFeed(Path.Combine(output, "logs"));
         var runner = new ProcessRunner(log); var media = new MediaService(settings, runner); var session = new ProjectSession();
         using var vm = new MainWindowViewModel(session, media, media, new JsonProjectStore(), settings, new ExportService(settings, runner, new CompositionService()), log);
         var window = new MainWindow(vm); window.Show(); Dispatcher.UIThread.RunJobs();
+        Require(!vm.AddSliceCommand.CanExecute(null), "Add layer must be unavailable before importing media.");
+        vm.ReportError(new MediaToolUnavailableException("ffprobe", new IOException("test")));
+        Require(vm.HasError && vm.ErrorNeedsSettings, "Engine error must be visible and offer settings.");
+        Require(window.FindControl<Border>("ErrorBanner")!.IsVisible, "Error banner was not shown.");
+        using (var failureImage = window.CaptureRenderedFrame()) failureImage!.Save(Path.Combine(output, "missing-engine.png"), PngBitmapEncoderOptions.Default);
+        vm.DismissErrorCommand.Execute(null);
         using (var image = window.CaptureRenderedFrame()) { Require(image is not null, "Main window did not render."); image!.Save(Path.Combine(output, "empty-editor.png"), PngBitmapEncoderOptions.Default); }
         var sourcePath = args.ElementAtOrDefault(1);
         if (sourcePath is not null)
         {
-            await vm.ImportAsync(sourcePath); vm.LedPresetCommand.Execute(null); Dispatcher.UIThread.RunJobs();
+            await vm.ImportAsync(sourcePath);
+            Require(vm.PreviewBitmap is not null && vm.AddSliceCommand.CanExecute(null), "Import must enable adding layers.");
+            var count = vm.Layers.Count;
+            Dispatcher.UIThread.RunJobs(); using var layout = window.CaptureRenderedFrame();
+            var addButton = window.FindControl<Button>("AddLayerButton")!;
+            var addPoint = addButton.TranslatePoint(new Point(12, 12), window)!.Value;
+            window.MouseDown(addPoint, MouseButton.Left); window.MouseUp(addPoint, MouseButton.Left);
+            Require(vm.Layers.Count == count + 1, "Add layer button did not add a card after import.");
+            vm.LedPresetCommand.Execute(null); Dispatcher.UIThread.RunJobs();
             using var image = window.CaptureRenderedFrame(); image!.Save(Path.Combine(output, "led-editor.png"), PngBitmapEncoderOptions.Default);
             await vm.ExportAsync(Path.Combine(output, "original-led-output.png"));
             Require(File.Exists(Path.Combine(output, "original-led-output.png")), vm.ExportStatus);

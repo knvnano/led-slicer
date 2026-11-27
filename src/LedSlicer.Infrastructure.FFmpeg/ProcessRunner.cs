@@ -11,13 +11,13 @@ public sealed class ProcessRunner(ILogFeed? log = null)
         CancellationToken cancellationToken = default, Action<string>? outputLine = null, int maxOutputBytes = 32_000_000)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        log?.Write("DEBUG", $"Запуск {Path.GetFileName(executable)}");
+        log?.Write("DEBUG", $"Запуск: {executable}");
         var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true, StandardErrorEncoding = Encoding.UTF8 };
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
         using var process = new Process { StartInfo = start };
         try { process.Start(); }
-        catch (Win32Exception ex) { throw new InvalidOperationException($"Не удалось запустить {executable}. Укажите путь в настройках.", ex); }
+        catch (Win32Exception ex) { throw new MediaToolUnavailableException(executable, ex); }
         using var registration = cancellationToken.Register(() => Kill(process));
         var errors = new StringBuilder();
         var stderr = Task.Run(async () =>

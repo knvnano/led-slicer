@@ -9,7 +9,7 @@ namespace LedSlicer.Desktop.Controls;
 
 public sealed class CompactNumberBox : NumericUpDown
 {
-    protected override Type StyleKeyOverride => typeof(NumericUpDown);
+    protected override Type StyleKeyOverride => typeof(CompactNumberBox);
     private decimal _wheelRemainder;
     public event EventHandler? Committed;
     public CompactNumberBox()

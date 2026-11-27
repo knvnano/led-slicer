@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:LedSlicer.Desktop.Controls"
         x:Class="LedSlicer.Desktop.MainWindow" Title="Led Slicer" Width="1440" Height="900" MinWidth="1100" MinHeight="720">
-  <Grid RowDefinitions="72,*,38">
+  <Grid RowDefinitions="72,Auto,*,38">
     <Border Background="#151A22" BorderBrush="#29313D" BorderThickness="0,0,0,1" Padding="24,0">
       <Grid ColumnDefinitions="240,*,Auto">
         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
@@ -11,7 +11,14 @@
         <TextBlock Grid.Column="2" Text="v0.1 · Desktop" Classes="muted" VerticalAlignment="Center" />
       </Grid>
     </Border>
-    <TabControl x:Name="Navigation" Grid.Row="1" TabStripPlacement="Left" Padding="24" Background="#101318">
+    <Border x:Name="ErrorBanner" Grid.Row="1" IsVisible="{Binding HasError}" Background="#38261B" Padding="24,12" BorderBrush="#8C6337" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+        <TextBlock Text="{Binding ErrorMessage}" Foreground="#FFD49B" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Content="Настроить FFmpeg" Click="GoSettings" IsVisible="{Binding ErrorNeedsSettings}" Padding="10,5" />
+        <Button Grid.Column="2" Content="×" Command="{Binding DismissErrorCommand}" Padding="8,2" ToolTip.Tip="Закрыть сообщение" />
+      </Grid>
+    </Border>
+    <TabControl x:Name="Navigation" Grid.Row="2" TabStripPlacement="Left" Padding="24" Background="#101318">
       <TabItem Header="▧   Редактор">
         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14" IsEnabled="{Binding !IsBusy}">
           <Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Text="Рабочее пространство" Classes="heading" /><TextBlock Text="{Binding SourceInfo}" Classes="muted" Margin="0,6,0,0" /></StackPanel><Button Grid.Column="1" Content="↗ Экспорт" Click="GoExport" Classes="primary" VerticalAlignment="Center" /></Grid>
@@ -51,10 +58,11 @@
                     <StackPanel><TextBlock Text="Ширина" Classes="muted" FontSize="10" Margin="0,0,0,3" /><local:CompactNumberBox Value="{Binding CanvasWidth}" Minimum="1" Maximum="32768" Committed="CanvasNumberFinished" /></StackPanel>
                     <StackPanel Grid.Column="1"><TextBlock Text="Высота" Classes="muted" FontSize="10" Margin="0,0,0,3" /><local:CompactNumberBox Value="{Binding CanvasHeight}" Minimum="1" Maximum="32768" Committed="CanvasNumberFinished" /></StackPanel>
                   </Grid>
-                  <Grid ColumnDefinitions="48,*" ColumnSpacing="7"><local:CompactNumberBox Value="{Binding SplitCount}" Minimum="1" Maximum="128" Increment="1" /><Button Grid.Column="1" Content="Равные части ↓" Command="{Binding EqualSplitCommand}" Padding="8,4" MinHeight="26" FontSize="11" /></Grid>
+                  <Grid ColumnDefinitions="48,*" ColumnSpacing="7"><local:CompactNumberBox Value="{Binding SplitCount}" Minimum="1" Maximum="128" Increment="1" /><Button Grid.Column="1" Content="Равные части ↓" Command="{Binding EqualSplitCommand}" IsEnabled="{Binding HasSource}" HorizontalAlignment="Stretch" Padding="8,4" MinHeight="26" FontSize="11" /></Grid>
                   <Button Content="Пресет 5616 → 2496" Command="{Binding LedPresetCommand}" HorizontalAlignment="Stretch" Padding="8,4" MinHeight="26" FontSize="11" />
                 </StackPanel></Border>
-                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Слои" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" /><Button Grid.Column="1" Content="＋" Command="{Binding AddSliceCommand}" Padding="0" Width="24" Height="24" MinHeight="24" ToolTip.Tip="Добавить слой" /></Grid>
+                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Слои" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" /><Button x:Name="AddLayerButton" Grid.Column="1" Content="＋" Command="{Binding AddSliceCommand}" Padding="0" Width="24" Height="24" MinHeight="24" ToolTip.Tip="Добавить слой после загрузки исходника" /></Grid>
+                <Border IsVisible="{Binding !HasSource}" Background="#191E27" CornerRadius="6" Padding="12"><TextBlock Text="Откройте фото или видео, чтобы добавить слои." Classes="muted" FontSize="12" /></Border>
                 <TextBlock Text="Перетащите карточку за ⠿ · колесо: 4 px · Shift: 8 · Ctrl: 1" Classes="muted" FontSize="10" />
                 <local:LayerList x:Name="LayersList" ItemsSource="{Binding Layers}" />
                 <TextBlock Text="{Binding ValidationText}" Foreground="#FFC783" TextWrapping="Wrap" FontSize="11" />
@@ -81,7 +89,7 @@
       <TabItem Header="≡   Журнал"><Grid RowDefinitions="Auto,Auto,*" RowSpacing="16"><StackPanel><TextBlock Text="Журнал событий" Classes="heading" /><TextBlock Text="log4net · последние 300 записей · файлы журнала с ротацией" Classes="muted" Margin="0,8,0,0" /></StackPanel><Grid Grid.Row="1" ColumnDefinitions="*,160,Auto,Auto" ColumnSpacing="10"><TextBox Text="{Binding LogSearch}" PlaceholderText="Поиск в журнале" /><ComboBox Grid.Column="1" ItemsSource="{Binding LogLevels}" SelectedIndex="{Binding LogLevelIndex}" HorizontalAlignment="Stretch" /><Button Grid.Column="2" Content="Копировать" Click="CopyLog" /><Button Grid.Column="3" Content="Сохранить…" Click="SaveLog" /></Grid><TextBox Grid.Row="2" Text="{Binding LogText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas, monospace" FontSize="12" ScrollViewer.VerticalScrollBarVisibility="Auto" /></Grid></TabItem>
       <TabItem Header="ⓘ   О программе"><ScrollViewer><Border Classes="card"><StackPanel Spacing="16"><TextBlock Text="Led Slicer" Classes="heading" /><TextBlock Text="Студия подготовки контента для LED-экранов" FontSize="18" /><TextBlock Text="{Binding VersionInfo}" Classes="muted" /><TextBlock Text="Windows / Linux / macOS" Classes="muted" /><TextBlock Text="Точное вырезание областей и свободная компоновка на выходном холсте. Обработка медиа — FFmpeg." Classes="muted" /><TextBlock Text="{Binding ToolsInfo}" Classes="muted" /><Button Content="Проверить версию движка" Command="{Binding CheckToolsCommand}" HorizontalAlignment="Left" /><TextBlock Text="Компоненты: Avalonia — MIT; .NET и CommunityToolkit.Mvvm — MIT; log4net — Apache 2.0. FFmpeg подключается отдельно; лицензия зависит от выбранной сборки и кодеков. Уведомления о компонентах — THIRD_PARTY_NOTICES.md в поставке." Classes="muted" /></StackPanel></Border></ScrollViewer></TabItem>
     </TabControl>
-    <Border Grid.Row="2" Background="#151A22" Padding="24,8"><TextBlock x:Name="StatusText" Text="{Binding Status}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" /></Border>
+    <Border Grid.Row="3" Background="#151A22" Padding="24,8"><TextBlock x:Name="StatusText" Text="{Binding Status}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" /></Border>
   </Grid>
 </Window>
 

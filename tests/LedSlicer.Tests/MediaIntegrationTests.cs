@@ -182,8 +182,8 @@ public class MediaIntegrationTests : IDisposable
     }
     [Fact] public async Task MissingFfmpegHasActionableError()
     {
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => _runner.RunAsync(FilePath("missing-ffmpeg"), ["-version"]));
-        Assert.Contains("настройках", error.Message);
+        var error = await Assert.ThrowsAsync<MediaToolUnavailableException>(() => _runner.RunAsync(FilePath("missing-ffmpeg"), ["-version"]));
+        Assert.Contains("настройки", error.Message);
     }
 
     [Theory] [InlineData(ExportProfile.Ffv1, ".mkv")] [InlineData(ExportProfile.H264, ".mp4")]

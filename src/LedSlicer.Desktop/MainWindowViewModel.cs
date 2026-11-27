@@ -2,6 +2,7 @@ using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LedSlicer.Application;
 using LedSlicer.Domain;
+using CommunityToolkit.Mvvm.Input;
 
 namespace LedSlicer.Desktop;
 
@@ -14,9 +15,16 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _status = "Откройте фото или видео, чтобы начать";
     [ObservableProperty] private string _sourceInfo = "Исходник не загружен";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    private string _errorMessage = "";
+    [ObservableProperty] private bool _errorNeedsSettings;
+    public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
+    [RelayCommand] private void DismissError() { ErrorMessage = ""; ErrorNeedsSettings = false; }
     public async Task ImportAsync(string path)
     {
         PausePlayback();
+        DismissError(); Status = "Загрузка исходника…";
         var source = await probe.ProbeAsync(path);
         var bytes = await preview.GetFrameAsync(source, 0);
         using var stream = new MemoryStream(bytes);
@@ -33,6 +41,11 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
         log.Write("INFO", $"Загружен исходник: {path}, {source.Width}×{source.Height}");
     }
     public Task SaveAsync(string path) => store.SaveAsync(path, Session.Current with { Export = CurrentExportOptions });
-    public void ReportError(Exception exception) { Status = exception.Message; log.Write("ERROR", exception.Message, exception); }
+    public void ReportError(Exception exception)
+    {
+        Status = exception.Message; ErrorMessage = exception.Message;
+        ErrorNeedsSettings = exception is MediaToolUnavailableException;
+        log.Write("ERROR", exception.Message, exception);
+    }
     public void Dispose() { _disposed = true; log.Added -= LogAdded; PausePlayback(); _exportCancellation?.Cancel(); Session.Changed -= RefreshProject; PreviewBitmap?.Dispose(); }
 }
