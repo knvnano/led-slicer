@@ -1,5 +1,18 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:LedSlicer.Desktop.Controls"
         x:Class="LedSlicer.Desktop.MainWindow" Title="Led Slicer" Width="1440" Height="900" MinWidth="1100" MinHeight="720">
+  <Window.Styles>
+    <Style Selector="Button.addLayer">
+      <Setter Property="Background" Value="#85E6C4" />
+      <Setter Property="Template"><ControlTemplate>
+        <Border Name="AddLayerChrome" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}">
+          <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate></Setter>
+    </Style>
+    <Style Selector="Button.addLayer:pointerover /template/ Border#AddLayerChrome"><Setter Property="Background" Value="#ACF5DC" /></Style>
+    <Style Selector="Button.addLayer:pressed /template/ Border#AddLayerChrome"><Setter Property="Background" Value="#62CAA7" /></Style>
+    <Style Selector="Button.addLayer:disabled"><Setter Property="Opacity" Value="0.4" /></Style>
+  </Window.Styles>
   <Grid RowDefinitions="72,Auto,*,38">
     <Border Background="#151A22" BorderBrush="#29313D" BorderThickness="0,0,0,1" Padding="24,0">
       <Grid ColumnDefinitions="240,*,Auto">
@@ -61,7 +74,14 @@
                   <Grid ColumnDefinitions="48,*" ColumnSpacing="7"><local:CompactNumberBox Value="{Binding SplitCount}" Minimum="1" Maximum="128" Increment="1" /><Button Grid.Column="1" Content="Равные части ↓" Command="{Binding EqualSplitCommand}" IsEnabled="{Binding HasSource}" HorizontalAlignment="Stretch" Padding="8,4" MinHeight="26" FontSize="11" /></Grid>
                   <Button Content="Пресет 5616 → 2496" Command="{Binding LedPresetCommand}" HorizontalAlignment="Stretch" Padding="8,4" MinHeight="26" FontSize="11" />
                 </StackPanel></Border>
-                <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Слои" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" /><Button x:Name="AddLayerButton" Grid.Column="1" Content="＋" Command="{Binding AddSliceCommand}" Padding="0" Width="24" Height="24" MinHeight="24" ToolTip.Tip="Добавить слой после загрузки исходника" /></Grid>
+                <Grid ColumnDefinitions="*,Auto" Margin="0,0,6,0"><TextBlock Text="Слои" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <Button x:Name="AddLayerButton" Grid.Column="1" Command="{Binding AddSliceCommand}" Classes="addLayer" Padding="0" Width="48" Height="48" MinWidth="48" MinHeight="48" CornerRadius="10" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Добавить слой после загрузки исходника" AutomationProperties.Name="Добавить слой">
+                    <Grid Width="20" Height="20">
+                      <Border Width="20" Height="2" Background="#10251D" CornerRadius="1" VerticalAlignment="Center" />
+                      <Border Width="2" Height="20" Background="#10251D" CornerRadius="1" HorizontalAlignment="Center" />
+                    </Grid>
+                  </Button>
+                </Grid>
                 <Border IsVisible="{Binding !HasSource}" Background="#191E27" CornerRadius="6" Padding="12"><TextBlock Text="Откройте фото или видео, чтобы добавить слои." Classes="muted" FontSize="12" /></Border>
                 <TextBlock Text="Перетащите карточку за ⠿ · колесо: 4 px · Shift: 8 · Ctrl: 1" Classes="muted" FontSize="10" />
                 <local:LayerList x:Name="LayersList" ItemsSource="{Binding Layers}" />

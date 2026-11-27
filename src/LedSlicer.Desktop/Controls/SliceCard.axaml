@@ -7,6 +7,23 @@
     <Style Selector="Border.layer.dropAfter"><Setter Property="BorderThickness" Value="1,1,1,3" /><Setter Property="BorderBrush" Value="#82B4FF" /></Style>
     <Style Selector="Button.mini"><Setter Property="Width" Value="24" /><Setter Property="Height" Value="24" /><Setter Property="MinHeight" Value="24" /><Setter Property="MinWidth" Value="24" /><Setter Property="Padding" Value="0" /><Setter Property="FontSize" Value="14" /><Setter Property="Background" Value="Transparent" /></Style>
     <Style Selector="TextBlock.field"><Setter Property="FontSize" Value="9" /><Setter Property="Foreground" Value="#94A1B5" /><Setter Property="Margin" Value="0,0,0,3" /></Style>
+    <Style Selector="CheckBox.scale">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid ColumnDefinitions="14,Auto" ColumnSpacing="6" Background="Transparent">
+            <Border Name="ScaleBox" Width="14" Height="14" VerticalAlignment="Center" CornerRadius="3" BorderThickness="1" BorderBrush="#63728A" Background="#10151D">
+              <Path Name="ScaleTick" Data="M 2,6 L 5,9 L 10,3" Stroke="#10251D" StrokeThickness="1.5" IsVisible="False" />
+            </Border>
+            <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="CheckBox.scale:checked /template/ Border#ScaleBox"><Setter Property="Background" Value="#85E6C4" /><Setter Property="BorderBrush" Value="#85E6C4" /></Style>
+    <Style Selector="CheckBox.scale:checked /template/ Path#ScaleTick"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="CheckBox.scale:pointerover /template/ Border#ScaleBox"><Setter Property="BorderBrush" Value="#B7F5E1" /></Style>
+    <Style Selector="CheckBox.scale:focus-visible /template/ Border#ScaleBox"><Setter Property="BorderBrush" Value="#B7F5E1" /></Style>
+    <Style Selector="CheckBox.scale:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
   </UserControl.Styles>
   <Border x:Name="Frame" Classes="layer" Classes.selected="{Binding IsSelected}">
     <StackPanel Spacing="7">
@@ -31,7 +48,7 @@
         <StackPanel Grid.Column="3"><TextBlock Text="W" Classes="field" /><local:CompactNumberBox Value="{Binding DestinationWidth}" Minimum="1" Maximum="32768" Committed="NumberFinished" IsEnabled="{Binding CanScale}" /></StackPanel>
         <StackPanel Grid.Column="4"><TextBlock Text="H" Classes="field" /><local:CompactNumberBox Value="{Binding DestinationHeight}" Minimum="1" Maximum="32768" Committed="NumberFinished" IsEnabled="{Binding CanScale}" /></StackPanel>
       </Grid>
-      <CheckBox Content="Масштабировать" IsChecked="{Binding AllowScaling}" IsEnabled="{Binding !Locked}" FontSize="10" MinHeight="20" Padding="0" />
+      <CheckBox Classes="scale" Content="Масштабировать" IsChecked="{Binding AllowScaling}" IsEnabled="{Binding !Locked}" FontSize="11" MinHeight="18" Padding="0" HorizontalAlignment="Left" />
     </StackPanel>
   </Border>
 </UserControl>
