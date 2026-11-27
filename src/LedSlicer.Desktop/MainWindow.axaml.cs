@@ -15,6 +15,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
+        viewModel.PropertyChanged += ViewModelPropertyChanged;
         viewModel.Initialize();
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DropEvent, OnMediaDrop);
@@ -33,7 +34,12 @@ public partial class MainWindow : Window
             if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) && e.Key == Avalonia.Input.Key.Z) { viewModel.Session.Undo(); e.Handled = true; }
             if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) && e.Key == Avalonia.Input.Key.Y) { viewModel.Session.Redo(); e.Handled = true; }
         };
-        Closed += (_, _) => viewModel.Dispose();
+        Closed += (_, _) => { viewModel.PropertyChanged -= ViewModelPropertyChanged; viewModel.Dispose(); };
+    }
+    private void ViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainWindowViewModel.IsExporting) && _viewModel.IsExporting && Navigation.SelectedIndex == 1)
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => ExportProgressPanel.BringIntoView(), Avalonia.Threading.DispatcherPriority.Loaded);
     }
     private void GoExport(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Navigation.SelectedIndex = 1;
     private void GoSettings(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Navigation.SelectedIndex = 2;

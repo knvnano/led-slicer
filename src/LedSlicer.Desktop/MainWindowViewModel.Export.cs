@@ -26,6 +26,11 @@ public partial class MainWindowViewModel
         IsExporting = true; ExportPercent = 0; ExportStatus = "Обработка…";
         log.Write("INFO", $"Экспорт {snapshot.Export.Profile} → {path}");
         using var cancellation = new CancellationTokenSource(); _exportCancellation = cancellation;
+        using var monitoring = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
+        var generation = ++_loadGeneration;
+        HasLoadHistory = true; CpuHistory = []; GpuHistory = []; CpuLoadLabel = GpuLoadLabel = "Измерение…";
+        GpuLoadDescription = "Ожидание данных GPU";
+        var monitor = MonitorLoadAsync(generation, monitoring.Token);
         try
         {
             var started = System.Diagnostics.Stopwatch.StartNew();
@@ -42,7 +47,16 @@ public partial class MainWindowViewModel
         }
         catch (OperationCanceledException) { ExportStatus = "Экспорт отменён. Итоговый файл не создан."; log.Write("INFO", ExportStatus); }
         catch (Exception ex) { ExportStatus = ex.Message; ReportError(ex); }
-        finally { _exportCancellation = null; IsExporting = false; }
+        finally
+        {
+            _exportCancellation = null; IsExporting = false;
+            await monitoring.CancelAsync(); await monitor;
+            if (generation == _loadGeneration)
+            {
+                if (CpuLoadLabel == "Измерение…") CpuLoadLabel = "Нет данных";
+                if (GpuLoadLabel == "Измерение…") GpuLoadLabel = "Нет данных";
+            }
+        }
     }
     [RelayCommand] private void CancelExport() => _exportCancellation?.Cancel();
 }

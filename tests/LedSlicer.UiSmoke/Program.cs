@@ -51,7 +51,7 @@ internal static class Program
         }
         using var log = new LogFeed(Path.Combine(output, "logs"));
         var runner = new ProcessRunner(log); var media = new MediaService(settings, runner); var session = new ProjectSession();
-        using var vm = new MainWindowViewModel(session, media, media, new JsonProjectStore(), settings, new ExportService(settings, runner, new CompositionService()), log, new PlaybackService(media));
+        using var vm = new MainWindowViewModel(session, media, media, new JsonProjectStore(), settings, new ExportService(settings, runner, new CompositionService()), log, new PlaybackService(media), new HardwareLoadService());
         var window = new MainWindow(vm); window.Show(); Dispatcher.UIThread.RunJobs();
         await vm.CheckStartupToolsAsync();
         Require(!vm.AddSliceCommand.CanExecute(null), "Add layer must be unavailable before importing media.");
@@ -88,13 +88,37 @@ internal static class Program
         session.MarkSaved(); window.Close(); TestCanvasGestures(); TestMagnetAndSharedBoundary();
         await TestMissingEngineStartupAsync(output, settings, media, runner, log);
         await TestVideoPlaybackAsync(output, settings, media, runner, log);
+        await TestExportLoadChartsAsync(output, settings, media, runner, log);
+    }
+    private static async Task TestExportLoadChartsAsync(string output, ISettingsService settings, MediaService media, ProcessRunner runner, ILogFeed log)
+    {
+        var exporter = new GatedExporter();
+        using var vm = new MainWindowViewModel(new ProjectSession(), media, media, new JsonProjectStore(), settings, exporter,
+            log, new PlaybackService(media), new HardwareLoadService());
+        var window = new MainWindow(vm); window.Show(); await vm.CheckStartupToolsAsync();
+        window.FindControl<TabControl>("Navigation")!.SelectedIndex = 1;
+        var exporting = vm.ExportAsync(Path.Combine(output, "load-chart-test.mp4"));
+        await WaitUntilAsync(() => vm.CpuHistory.Length >= 4 && vm.CpuHistory.Any(x => x.HasValue));
+        Require(vm.IsExporting && vm.HasLoadHistory, "Load graphs must be visible during export.");
+        using (var image = window.CaptureRenderedFrame()) image!.Save(Path.Combine(output, "export-load-charts.png"), PngBitmapEncoderOptions.Default);
+        exporter.Complete.TrySetResult(); await exporting;
+        var count = vm.CpuHistory.Length; await Task.Delay(1100);
+        Require(!vm.IsExporting && vm.CpuHistory.Length == count, "Sampling must stop when conversion completes.");
+        Require(count <= 60, "Load history must remain bounded.");
+        window.Close();
+    }
+    private sealed class GatedExporter : IExportService
+    {
+        public TaskCompletionSource Complete { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public Task ExportAsync(SlicerProject project, string destination, IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default)
+            => Complete.Task.WaitAsync(cancellationToken);
     }
     private static async Task TestVideoPlaybackAsync(string output, ISettingsService settings, MediaService media, ProcessRunner runner, ILogFeed log)
     {
         var path = Path.Combine(output, "preview-motion.mkv");
         await runner.RunAsync(settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x480:rate=25:duration=8", "-c:v", "ffv1", "-pix_fmt", "bgr0", path]);
         using var vm = new MainWindowViewModel(new ProjectSession(), media, media, new JsonProjectStore(), settings,
-            new ExportService(settings, runner, new CompositionService()), log, new PlaybackService(media));
+            new ExportService(settings, runner, new CompositionService()), log, new PlaybackService(media), new HardwareLoadService());
         var window = new MainWindow(vm); window.Show(); await vm.CheckStartupToolsAsync(); await vm.ImportAsync(path);
         vm.SplitCount = 2; vm.EqualSplitCommand.Execute(null);
         var source = window.FindControl<SliceCanvas>("SourceCanvas")!; var result = window.FindControl<SliceCanvas>("OutputCanvas")!;
@@ -147,7 +171,7 @@ internal static class Program
     private static async Task TestMissingEngineStartupAsync(string output, ISettingsService settings, IPreviewService preview, ProcessRunner runner, ILogFeed log)
     {
         var probe = new StartupProbe();
-        using var vm = new MainWindowViewModel(new ProjectSession(), probe, preview, new JsonProjectStore(), settings, new ExportService(settings, runner, new CompositionService()), log, new PlaybackService(preview));
+        using var vm = new MainWindowViewModel(new ProjectSession(), probe, preview, new JsonProjectStore(), settings, new ExportService(settings, runner, new CompositionService()), log, new PlaybackService(preview), new HardwareLoadService());
         var window = new MainWindow(vm); window.Show(); await vm.CheckStartupToolsAsync();
         Require(vm.EngineMissing && vm.HasError && vm.ErrorNeedsSettings, "Startup must report unavailable FFmpeg.");
         Require(vm.FfmpegInstallInstructions.Contains(vm.FfmpegInstallDirectory) && vm.FfmpegDownloadUrl == "https://ffmpeg.org/download.html", "Installation message must provide directory and download link.");

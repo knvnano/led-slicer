@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace LedSlicer.Desktop;
 
 public partial class MainWindowViewModel(ProjectSession session, IMediaProbeService probe,
-    IPreviewService preview, IProjectStore store, ISettingsService settings, IExportService exporter, ILogFeed log, IPlaybackService playback) : ObservableObject, IDisposable
+    IPreviewService preview, IProjectStore store, ISettingsService settings, IExportService exporter, ILogFeed log, IPlaybackService playback, IHardwareLoadService hardwareLoad) : ObservableObject, IDisposable
 {
     public ProjectSession Session { get; } = session;
     public ISettingsService Settings { get; } = settings;

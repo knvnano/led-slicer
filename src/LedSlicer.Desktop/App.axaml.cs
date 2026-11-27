@@ -25,6 +25,7 @@ public partial class App : Avalonia.Application
                 .AddSingleton<IMediaProbeService>(x => x.GetRequiredService<MediaService>())
                 .AddSingleton<IPreviewService>(x => x.GetRequiredService<MediaService>())
                 .AddSingleton<IPlaybackService, PlaybackService>()
+                .AddSingleton<IHardwareLoadService, HardwareLoadService>()
                 .AddSingleton<ICompositionService, CompositionService>().AddSingleton<IExportService, ExportService>()
                 .AddSingleton<MainWindowViewModel>().AddSingleton<MainWindow>().BuildServiceProvider();
             desktop.MainWindow = _services.GetRequiredService<MainWindow>();
