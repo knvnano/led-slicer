@@ -6,7 +6,7 @@ using LedSlicer.Domain;
 namespace LedSlicer.Desktop;
 
 public partial class MainWindowViewModel(ProjectSession session, IMediaProbeService probe,
-    IPreviewService preview, IProjectStore store, ISettingsService settings) : ObservableObject, IDisposable
+    IPreviewService preview, IProjectStore store, ISettingsService settings, IExportService exporter) : ObservableObject, IDisposable
 {
     public ProjectSession Session { get; } = session;
     public ISettingsService Settings { get; } = settings;

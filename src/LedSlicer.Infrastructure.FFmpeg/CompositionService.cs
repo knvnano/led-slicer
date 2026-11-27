@@ -1,0 +1,26 @@
+using System.Text;
+using LedSlicer.Application;
+using LedSlicer.Domain;
+
+namespace LedSlicer.Infrastructure.FFmpeg;
+
+public sealed class CompositionService : ICompositionService
+{
+    public string BuildFilter(SlicerProject project)
+    {
+        var errors = project.Validate();
+        if (errors.Length > 0) throw new InvalidOperationException(string.Join("\n", errors));
+        var filter = new StringBuilder($"[0:V:0]format=rgba,setsar=1,split={project.Slices.Length + 1}[bg]");
+        for (var i = 0; i < project.Slices.Length; i++) filter.Append($"[s{i}]");
+        filter.Append($";[bg]crop=1:1:0:0:exact=1,lutrgb=r=0:g=0:b=0:a=255,pad={project.CanvasWidth}:{project.CanvasHeight}:0:0:color=black[b0]");
+        for (var i = 0; i < project.Slices.Length; i++)
+        {
+            var slice = project.Slices[i]; var r = slice.Source; var d = slice.Destination;
+            filter.Append($";[s{i}]crop={r.Width}:{r.Height}:{r.X}:{r.Y}:exact=1");
+            if (r.Width != d.Width || r.Height != d.Height) filter.Append($",scale={d.Width}:{d.Height}:flags=lanczos");
+            filter.Append($"[c{i}];[b{i}][c{i}]overlay=x={d.X}:y={d.Y}:format=rgb:shortest=1:repeatlast=0[b{i + 1}]");
+        }
+        filter.Append($";[b{project.Slices.Length}]setsar=1[out]");
+        return filter.ToString();
+    }
+}

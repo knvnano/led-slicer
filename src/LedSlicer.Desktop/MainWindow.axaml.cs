@@ -26,6 +26,14 @@ public partial class MainWindow : Window
         Closed += (_, _) => viewModel.Dispose();
     }
     private void GoExport(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Navigation.SelectedIndex = 1;
+    private async void ExportFile(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (_viewModel.IsExporting) return;
+        var errors = _viewModel.Project.Validate();
+        if (errors.Length > 0) { _viewModel.ExportStatus = string.Join("\n", errors); return; }
+        var file = await StorageProvider.SaveFilePickerAsync(new() { Title = "Экспорт раскладки", SuggestedFileName = "led-output" + _viewModel.ExportExtension, DefaultExtension = _viewModel.ExportExtension.TrimStart('.') });
+        if (file?.TryGetLocalPath() is { } path) await _viewModel.ExportAsync(path);
+    }
     private void FitViews(object? sender, Avalonia.Interactivity.RoutedEventArgs e) { SourceCanvas.Fit(); OutputCanvas.Fit(); }
     private async void SaveProject(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

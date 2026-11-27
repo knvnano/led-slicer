@@ -23,6 +23,7 @@ public partial class App : Avalonia.Application
                 .AddSingleton<ProcessRunner>().AddSingleton<MediaService>()
                 .AddSingleton<IMediaProbeService>(x => x.GetRequiredService<MediaService>())
                 .AddSingleton<IPreviewService>(x => x.GetRequiredService<MediaService>())
+                .AddSingleton<ICompositionService, CompositionService>().AddSingleton<IExportService, ExportService>()
                 .AddSingleton<MainWindowViewModel>().AddSingleton<MainWindow>().BuildServiceProvider();
             desktop.MainWindow = _services.GetRequiredService<MainWindow>();
             desktop.Exit += (_, _) => _services.Dispose();
