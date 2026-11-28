@@ -15,6 +15,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
+        PlaybackLocator.AddHandler(PointerPressedEvent, (_, _) => viewModel.SetPlaybackScrubbing(true), Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
+        PlaybackLocator.AddHandler(PointerReleasedEvent, (_, _) => viewModel.SetPlaybackScrubbing(false), Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
+        PlaybackLocator.PointerCaptureLost += (_, _) => viewModel.SetPlaybackScrubbing(false);
         viewModel.PropertyChanged += ViewModelPropertyChanged;
         viewModel.Initialize();
         DragDrop.SetAllowDrop(this, true);

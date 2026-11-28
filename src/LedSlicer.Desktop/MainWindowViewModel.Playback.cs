@@ -15,6 +15,7 @@ public partial class MainWindowViewModel
     [ObservableProperty] private double _playbackPosition;
     [ObservableProperty] private double _duration;
     [ObservableProperty] private double _lastFramePosition;
+    [ObservableProperty] private string _playbackInfo = "";
     private bool _settingPosition;
     public bool IsVideo => Project.Source is { IsImage: false };
     public bool CanPlayback => IsVideo && !IsBusy;
@@ -53,12 +54,14 @@ public partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanPlayback))] private Task FirstFrameAsync() => playback.SeekAsync(0);
     [RelayCommand(CanExecute = nameof(CanPlayback))] private Task LastFrameAsync() => playback.SeekAsync(playback.State.LastFramePosition);
     private void PausePlayback() => playback.Pause();
+    public void SetPlaybackScrubbing(bool active) => playback.SetScrubbing(active);
     private void PlaybackStateChanged(PlaybackState state)
     {
         void Apply()
         {
             if (_disposed || state.Generation != playback.State.Generation) return;
             IsPlaying = state.IsPlaying; Duration = state.Duration; LastFramePosition = state.LastFramePosition;
+            PlaybackInfo = state.PreviewInfo;
             _settingPosition = true;
             try { PlaybackPosition = state.Position; }
             finally { _settingPosition = false; }

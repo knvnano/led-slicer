@@ -24,7 +24,7 @@ public partial class App : Avalonia.Application
                 .AddSingleton<ProcessRunner>().AddSingleton<MediaService>()
                 .AddSingleton<IMediaProbeService>(x => x.GetRequiredService<MediaService>())
                 .AddSingleton<IPreviewService>(x => x.GetRequiredService<MediaService>())
-                .AddSingleton<IPlaybackService, PlaybackService>()
+                .AddSingleton<IPlaybackService, LedSlicer.Infrastructure.Mpv.MpvPlaybackService>()
                 .AddSingleton<IHardwareLoadService, HardwareLoadService>()
                 .AddSingleton<ICompositionService, CompositionService>().AddSingleton<IExportService, ExportService>()
                 .AddSingleton<MainWindowViewModel>().AddSingleton<MainWindow>().BuildServiceProvider();

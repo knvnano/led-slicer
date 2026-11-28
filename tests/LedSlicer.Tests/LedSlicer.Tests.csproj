@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><IsTestProject>true</IsTestProject><IsPackable>false</IsPackable></PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/LedSlicer.Infrastructure.Mpv/LedSlicer.Infrastructure.Mpv.csproj" />
     <ProjectReference Include="../../src/LedSlicer.Infrastructure/LedSlicer.Infrastructure.csproj" />
     <ProjectReference Include="../../src/LedSlicer.Infrastructure.FFmpeg/LedSlicer.Infrastructure.FFmpeg.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />

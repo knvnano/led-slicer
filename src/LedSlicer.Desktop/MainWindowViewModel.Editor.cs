@@ -150,9 +150,7 @@ public partial class MainWindowViewModel
             var actual = await probe.ProbeAsync(source.Path);
             if (actual.Width != source.Width || actual.Height != source.Height)
                 throw new InvalidDataException("Размеры исходника изменились. Откройте его как новый источник.");
-            var bytes = await preview.GetFrameAsync(actual, 0);
-            using var stream = new MemoryStream(bytes); var bitmap = new Avalonia.Media.Imaging.Bitmap(stream);
-            ReplacePreview(bitmap);
+            await LoadStillPreviewAsync(actual);
             SourceInfo = $"{Path.GetFileName(actual.Path)} · {actual.Width} × {actual.Height}";
             project = project with { Source = actual };
         }
@@ -166,8 +164,7 @@ public partial class MainWindowViewModel
         if (Project.Source is not { } previous || actual.Width != previous.Width || actual.Height != previous.Height)
             throw new InvalidDataException("Новый файл должен иметь те же размеры, что исходник проекта.");
         PausePlayback();
-        var bytes = await preview.GetFrameAsync(actual, 0);
-        using var stream = new MemoryStream(bytes); ReplacePreview(new Avalonia.Media.Imaging.Bitmap(stream));
+        await LoadStillPreviewAsync(actual);
         Session.Reset(Project with { Source = actual }, true); UpdateTimeline();
         SourceInfo = $"{Path.GetFileName(path)} · {actual.Width} × {actual.Height}";
         Status = "Связь с исходником восстановлена.";

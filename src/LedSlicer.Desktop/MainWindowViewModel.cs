@@ -26,10 +26,7 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
         PausePlayback();
         DismissError(); Status = "Загрузка исходника…";
         var source = await probe.ProbeAsync(path);
-        var bytes = await preview.GetFrameAsync(source, 0);
-        using var stream = new MemoryStream(bytes);
-        var bitmap = new Bitmap(stream);
-        ReplacePreview(bitmap);
+        await LoadStillPreviewAsync(source);
         EngineMissing = false;
         Session.Reset(new SlicerProject { Source = source, Name = Path.GetFileNameWithoutExtension(path),
             CanvasWidth = source.Width, CanvasHeight = source.Height,
@@ -42,6 +39,12 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
         log.Write("INFO", $"Загружен исходник: {path}, {source.Width}×{source.Height}");
     }
     public Task SaveAsync(string path) => store.SaveAsync(path, Session.Current with { Export = CurrentExportOptions });
+    private async Task LoadStillPreviewAsync(LedSlicer.Domain.MediaSource source)
+    {
+        if (!source.IsImage) { var old = PreviewBitmap; PreviewBitmap = null; old?.Dispose(); return; }
+        var bytes = await preview.GetFrameAsync(source, 0);
+        using var stream = new MemoryStream(bytes); ReplacePreview(new Bitmap(stream));
+    }
     public void ReportError(Exception exception)
     {
         Status = exception.Message; ErrorMessage = exception.Message;

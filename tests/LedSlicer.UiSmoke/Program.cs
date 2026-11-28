@@ -118,9 +118,11 @@ internal static class Program
         var path = Path.Combine(output, "preview-motion.mkv");
         await runner.RunAsync(settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x480:rate=25:duration=8", "-c:v", "ffv1", "-pix_fmt", "bgr0", path]);
         using var vm = new MainWindowViewModel(new ProjectSession(), media, media, new JsonProjectStore(), settings,
-            new ExportService(settings, runner, new CompositionService()), log, new PlaybackService(media), new HardwareLoadService());
+            new ExportService(settings, runner, new CompositionService()), log, new LedSlicer.Infrastructure.Mpv.MpvPlaybackService(settings, log), new HardwareLoadService());
         var window = new MainWindow(vm); window.Show(); await vm.CheckStartupToolsAsync(); await vm.ImportAsync(path);
         vm.SplitCount = 2; vm.EqualSplitCommand.Execute(null);
+        await WaitUntilAsync(() => vm.PreviewBitmap is not null || vm.HasError);
+        Require(!vm.HasError, "libmpv failed: " + vm.ErrorMessage);
         var source = window.FindControl<SliceCanvas>("SourceCanvas")!; var result = window.FindControl<SliceCanvas>("OutputCanvas")!;
         var initial = vm.PreviewBitmap;
         var playing = vm.PlayCommand.ExecuteAsync(null);
@@ -128,6 +130,7 @@ internal static class Program
         Require(ReferenceEquals(source.Preview, result.Preview) && ReferenceEquals(source.Preview, vm.PreviewBitmap), "Both canvases must use the same current video frame.");
         using (var image = window.CaptureRenderedFrame()) image!.Save(Path.Combine(output, "video-playing.png"), PngBitmapEncoderOptions.Default);
         vm.PauseCommand.Execute(null); await playing.WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.Delay(250);
         var paused = vm.PreviewBitmap; var position = vm.PlaybackPosition; await Task.Delay(120);
         Require(!vm.IsPlaying && ReferenceEquals(paused, vm.PreviewBitmap) && position == vm.PlaybackPosition, "Pause must hold both views at the current frame.");
         await vm.FirstFrameCommand.ExecuteAsync(null); Require(vm.PlaybackPosition == 0, "First-frame command did not rewind.");
@@ -161,6 +164,14 @@ internal static class Program
             await WaitUntilAsync(() => vm.PlayCommand.CanExecute(null));
             Require(ReferenceEquals(source.Preview, result.Preview), "Scrubbing desynchronized the views.");
         }
+        var hardwarePath = Path.Combine(output, "preview-hardware.mp4");
+        await runner.RunAsync(settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i", "testsrc2=size=3840x2160:rate=30:duration=3", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", hardwarePath]);
+        await vm.ImportAsync(hardwarePath); await vm.PlayCommand.ExecuteAsync(null);
+        await WaitUntilAsync(() => vm.PlaybackPosition > 0.2 && vm.PreviewBitmap is { PixelSize.Width: 1600, PixelSize.Height: 900 });
+        Console.WriteLine("4K libmpv preview: " + vm.PreviewBitmap!.PixelSize);
+        foreach (var entry in log.Entries.Where(x => x.Message.Contains("активный декодер"))) Console.WriteLine(entry.Message);
+        vm.PauseCommand.Execute(null);
+        using (var image = window.CaptureRenderedFrame()) image!.Save(Path.Combine(output, "mpv-4k-preview.png"), PngBitmapEncoderOptions.Default);
         vm.Session.MarkSaved(); window.Close();
     }
     private static async Task WaitUntilAsync(Func<bool> condition)
