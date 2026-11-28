@@ -1,6 +1,21 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:LedSlicer.Desktop.Controls"
         x:Class="LedSlicer.Desktop.MainWindow" Title="Led Slicer" Width="1440" Height="900" MinWidth="1100" MinHeight="720">
   <Window.Styles>
+    <Style Selector="ToggleButton.drawTool">
+      <Setter Property="Width" Value="28" /><Setter Property="Height" Value="28" />
+      <Setter Property="MinWidth" Value="28" /><Setter Property="MinHeight" Value="28" />
+      <Setter Property="Padding" Value="0" /><Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="#1A202A" /><Setter Property="Foreground" Value="#A8B7CB" />
+      <Setter Property="BorderBrush" Value="#384252" /><Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Template"><ControlTemplate>
+        <Border Name="DrawToolChrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+          <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </ControlTemplate></Setter>
+    </Style>
+    <Style Selector="ToggleButton.drawTool:pointerover"><Setter Property="BorderBrush" Value="#85E6C4" /></Style>
+    <Style Selector="ToggleButton.drawTool:checked"><Setter Property="Background" Value="#85E6C4" /><Setter Property="Foreground" Value="#10251D" /><Setter Property="BorderBrush" Value="#85E6C4" /></Style>
+    <Style Selector="ToggleButton.drawTool:focus-visible /template/ Border#DrawToolChrome"><Setter Property="BorderBrush" Value="#FFFFFF" /></Style>
     <Style Selector="Button.addLayer">
       <Setter Property="Background" Value="#85E6C4" />
       <Setter Property="Template"><ControlTemplate>
@@ -53,7 +68,12 @@
           </WrapPanel>
           <Grid Grid.Row="2" ColumnDefinitions="*,306" ColumnSpacing="16">
             <Grid RowDefinitions="Auto,*,Auto,*,Auto" RowSpacing="8">
-              <Grid ColumnDefinitions="*,Auto"><TextBlock Text="01 / ИСХОДНИК" Classes="muted" FontSize="11" LetterSpacing="2" /><CheckBox Grid.Column="1" Content="Рисовать область" IsChecked="{Binding DrawMode}" /></Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="01 / ИСХОДНИК" Classes="muted" FontSize="11" LetterSpacing="2" VerticalAlignment="Center" />
+                <ToggleButton x:Name="DrawRegionButton" Grid.Column="1" Classes="drawTool" IsChecked="{Binding DrawMode}" ToolTip.Tip="Рисовать области — перетащите мышью на исходнике" AutomationProperties.Name="Рисовать области">
+                  <PathIcon Width="15" Height="15" Foreground="{Binding $parent[ToggleButton].Foreground}" Data="M3,17.25 L3,21 L6.75,21 L17.81,9.94 L14.06,6.19 Z M20.71,7.04 C21.1,6.65 21.1,6.02 20.71,5.63 L18.37,3.29 C17.98,2.9 17.35,2.9 16.96,3.29 L15.13,5.12 L18.88,8.87 Z" />
+                </ToggleButton>
+              </Grid>
               <Border Grid.Row="1" BorderBrush="#303949" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                 <local:SliceCanvas x:Name="SourceCanvas" Project="{Binding Project}" Preview="{Binding PreviewBitmap}" SelectedId="{Binding SelectedId}" DrawMode="{Binding DrawMode}" SnapSize="{Binding Settings.Current.SnapSize}" />
               </Border>
