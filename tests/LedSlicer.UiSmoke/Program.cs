@@ -117,8 +117,11 @@ internal static class Program
     {
         var path = Path.Combine(output, "preview-motion.mkv");
         await runner.RunAsync(settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x480:rate=25:duration=8", "-c:v", "ffv1", "-pix_fmt", "bgr0", path]);
+        using var nativePlayback = new LedSlicer.Infrastructure.Mpv.MpvPlaybackService(settings, log);
+        PreviewFrame? latestFrame = null;
+        nativePlayback.FrameReady += frame => { if (frame.Raw is { } raw) Volatile.Write(ref latestFrame, raw); return Task.CompletedTask; };
         using var vm = new MainWindowViewModel(new ProjectSession(), media, media, new JsonProjectStore(), settings,
-            new ExportService(settings, runner, new CompositionService()), log, new LedSlicer.Infrastructure.Mpv.MpvPlaybackService(settings, log), new HardwareLoadService());
+            new ExportService(settings, runner, new CompositionService()), log, nativePlayback, new HardwareLoadService());
         var window = new MainWindow(vm); window.Show(); await vm.CheckStartupToolsAsync(); await vm.ImportAsync(path);
         vm.SplitCount = 2; vm.EqualSplitCommand.Execute(null);
         await WaitUntilAsync(() => vm.PreviewBitmap is not null || vm.HasError);
@@ -164,15 +167,33 @@ internal static class Program
             await WaitUntilAsync(() => vm.PlayCommand.CanExecute(null));
             Require(ReferenceEquals(source.Preview, result.Preview), "Scrubbing desynchronized the views.");
         }
+        vm.PauseCommand.Execute(null);
+        var expected = await runner.RunAsync(settings.Current.FfmpegPath, ["-v", "error", "-ss", "1", "-i", path, "-frames:v", "1", "-pix_fmt", "bgra", "-f", "rawvideo", "pipe:1"]);
+        vm.PlaybackPosition = 1;
+        await WaitUntilAsync(() => Volatile.Read(ref latestFrame) is { } frame && frame.Bgra.Length == expected.Length && MeanPixelError(frame.Bgra, expected) < 0.1);
+        Console.WriteLine("Exact paused seek at 1 second matches the reference frame (mean pixel error < 0.1).");
         var hardwarePath = Path.Combine(output, "preview-hardware.mp4");
         await runner.RunAsync(settings.Current.FfmpegPath, ["-v", "error", "-f", "lavfi", "-i", "testsrc2=size=3840x2160:rate=30:duration=3", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", hardwarePath]);
         await vm.ImportAsync(hardwarePath); await vm.PlayCommand.ExecuteAsync(null);
         await WaitUntilAsync(() => vm.PlaybackPosition > 0.2 && vm.PreviewBitmap is { PixelSize.Width: 1600, PixelSize.Height: 900 });
         Console.WriteLine("4K libmpv preview: " + vm.PreviewBitmap!.PixelSize);
+        var beforeHardwareSeek = vm.PreviewBitmap;
+        vm.SetPlaybackScrubbing(true);
+        for (var step = 0; step < 40; step++) { vm.PlaybackPosition = 0.7 + step * 0.02; await Task.Delay(2); }
+        vm.SetPlaybackScrubbing(false);
+        await WaitUntilAsync(() => vm.IsPlaying && vm.PlaybackPosition > 1.4 && !ReferenceEquals(beforeHardwareSeek, vm.PreviewBitmap));
+        Require(ReferenceEquals(source.Preview, result.Preview), "4K scrubbing desynchronized the canvases.");
+        Console.WriteLine("4K scrub completed and playback resumed on both canvases.");
         foreach (var entry in log.Entries.Where(x => x.Message.Contains("активный декодер"))) Console.WriteLine(entry.Message);
         vm.PauseCommand.Execute(null);
         using (var image = window.CaptureRenderedFrame()) image!.Save(Path.Combine(output, "mpv-4k-preview.png"), PngBitmapEncoderOptions.Default);
         vm.Session.MarkSaved(); window.Close();
+    }
+    private static double MeanPixelError(byte[] actual, byte[] expected)
+    {
+        long error = 0;
+        for (var i = 0; i < actual.Length; i++) error += Math.Abs(actual[i] - expected[i]);
+        return error / (double)actual.Length;
     }
     private static async Task WaitUntilAsync(Func<bool> condition)
     {

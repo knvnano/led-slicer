@@ -36,7 +36,9 @@ internal sealed class MpvFrameRenderer : IDisposable
                 finally { Marshal.FreeCoTaskMem(api); }
                 _ready.TrySetResult();
                 var fbo = new MpvNative.Fbo(surface.Framebuffer, width, height);
-                int flip = 1, noWait = 0;
+                // glReadPixels returns framebuffer rows in the order expected by
+                // this offscreen mpv target. An extra FLIP_Y inverts the image.
+                int flip = 0, noWait = 0;
                 var lastFrame = Stopwatch.StartNew();
                 Task delivery = Task.CompletedTask; bool pending = false;
                 while (!_stop)
