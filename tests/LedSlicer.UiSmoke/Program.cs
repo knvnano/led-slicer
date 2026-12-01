@@ -226,6 +226,16 @@ internal static class Program
         Dispatcher.UIThread.RunJobs(); using var rendered = window.CaptureRenderedFrame();
         var first = vm.Layers[0]; var firstId = first.Id;
         var card = window.GetVisualDescendants().OfType<SliceCard>().First(x => (x.DataContext as SliceCardViewModel)?.Id == firstId);
+        var rotate = card.FindControl<Button>("RotateButton")!;
+        for (var turn = 1; turn <= 4; turn++)
+        {
+            var rotationPoint = rotate.TranslatePoint(new Point(rotate.Bounds.Width / 2, rotate.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(rotationPoint, MouseButton.Left); window.MouseUp(rotationPoint, MouseButton.Left); Dispatcher.UIThread.RunJobs();
+            Require(first.Model.Rotation == turn * 90 % 360 && first.RotationLabel == $"{turn * 90 % 360}°", "Rotation button did not cycle its angle.");
+            Require(first.Model.Destination.Width == (turn % 2 == 1 ? 100 : 20), "Rotation did not swap output dimensions.");
+        }
+        vm.Session.Undo(); Require(first.Model.Rotation == 270, "Rotation must support undo.");
+        vm.Session.Redo(); Require(first.Model.Rotation == 0, "Rotation must support redo.");
         var number = card.GetVisualDescendants().OfType<CompactNumberBox>().First();
         number.Text = "12";
         Require(vm.Project.Slices[0].Source.X == 10, "Typing applied before completion.");

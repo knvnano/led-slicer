@@ -11,8 +11,12 @@ public sealed record MediaSource(string Path, int Width, int Height, double Dura
     int Rotation = 0, string SampleAspectRatio = "1:1", int BitDepth = 8, string ColorTransfer = "");
 
 public sealed record Slice(Guid Id, string Name, PixelRect Source, PixelRect Destination,
-    bool AllowScaling = false, bool Locked = false)
+    bool AllowScaling = false, bool Locked = false, int Rotation = 0)
 {
+    [System.Text.Json.Serialization.JsonIgnore] public int RotatedWidth => Rotation is 90 or 270 ? Source.Height : Source.Width;
+    [System.Text.Json.Serialization.JsonIgnore] public int RotatedHeight => Rotation is 90 or 270 ? Source.Width : Source.Height;
+    public Slice RotateClockwise() => Locked ? this : this with { Rotation = (Rotation + 90) % 360,
+        Destination = Destination with { Width = Destination.Height, Height = Destination.Width } };
     public static Slice Create(string name, PixelRect source, int x, int y) =>
         new(Guid.NewGuid(), name, source, new(x, y, source.Width, source.Height));
 }
@@ -56,7 +60,8 @@ public sealed record SlicerProject
             if (Source is { } source && !slice.Source.Fits(source.Width, source.Height))
                 errors.Add($"{slice.Name}: область вырезания выходит за исходник.");
             if (!slice.Destination.Fits(CanvasWidth, CanvasHeight)) errors.Add($"{slice.Name}: фрагмент выходит за холст.");
-            if (!slice.AllowScaling && (slice.Source.Width != slice.Destination.Width || slice.Source.Height != slice.Destination.Height))
+            if (slice.Rotation is not (0 or 90 or 180 or 270)) errors.Add($"{slice.Name}: допустимы углы 0, 90, 180, 270°.");
+            if (!slice.AllowScaling && (slice.RotatedWidth != slice.Destination.Width || slice.RotatedHeight != slice.Destination.Height))
                 errors.Add($"{slice.Name}: масштабирование не разрешено.");
         }
         return errors.ToArray();

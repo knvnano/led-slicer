@@ -71,7 +71,17 @@ public sealed class SliceCanvas : Control
                     {
                         var crop = new Rect(slice.Source.X * image.Size.Width / source.Width, slice.Source.Y * image.Size.Height / source.Height,
                             slice.Source.Width * image.Size.Width / source.Width, slice.Source.Height * image.Size.Height / source.Height);
-                        context.DrawImage(image, crop, rect);
+                        if (slice.Rotation == 0) context.DrawImage(image, crop, rect);
+                        else
+                        {
+                            var center = rect.Center;
+                            var transform = Matrix.CreateTranslation(-center.X, -center.Y)
+                                * Matrix.CreateRotation(slice.Rotation * Math.PI / 180)
+                                * Matrix.CreateTranslation(center.X, center.Y);
+                            var target = slice.Rotation is 90 or 270
+                                ? new Rect(center.X - rect.Height / 2, center.Y - rect.Width / 2, rect.Height, rect.Width) : rect;
+                            using (context.PushTransform(transform)) context.DrawImage(image, crop, target);
+                        }
                     }
                 }
             if (t.Scale >= 8)

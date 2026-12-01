@@ -33,6 +33,24 @@ public class MediaIntegrationTests : IDisposable
     }
     private async Task<byte[]> DecodeRgb(string path) => await _runner.RunAsync(_settings.Current.FfmpegPath,
         ["-v", "error", "-i", path, "-map", "0:V:0", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]);
+    [Theory]
+    [InlineData(0)] [InlineData(90)] [InlineData(180)] [InlineData(270)]
+    public async Task RotatedCropExportsEveryPixelExactly(int angle)
+    {
+        var (path, original) = await CreateImage(13, 9);
+        var slice = Slice.Create("rotate", new(3, 1, 7, 5), 2, 1);
+        for (var i = 0; i < angle / 90; i++) slice = slice.RotateClockwise();
+        var project = new SlicerProject { Source = new(path, 13, 9), CanvasWidth = 12, CanvasHeight = 10, Slices = [slice] };
+        var output = FilePath("rotated.png");
+        await new ExportService(_settings, _runner, new CompositionService()).ExportAsync(project, output);
+        var expected = new byte[12 * 10 * 3];
+        for (var y = 0; y < 5; y++) for (var x = 0; x < 7; x++)
+        {
+            var (dx, dy) = angle switch { 90 => (4 - y, x), 180 => (6 - x, 4 - y), 270 => (y, 6 - x), _ => (x, y) };
+            Buffer.BlockCopy(original, ((y + 1) * 13 + x + 3) * 3, expected, ((dy + 1) * 12 + dx + 2) * 3, 3);
+        }
+        Assert.Equal(expected, await DecodeRgb(output));
+    }
     [Fact] [Trait("Category", "Integration")]
     public async Task LedPresetExportsEveryPixelAndBlackPaddingExactly()
     {

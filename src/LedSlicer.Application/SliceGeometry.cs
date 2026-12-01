@@ -24,7 +24,9 @@ public static class SliceGeometry
         return result.ToArray();
     }
     public static Slice WithSource(Slice slice, PixelRect source) => slice with { Source = source,
-        Destination = slice.AllowScaling ? slice.Destination : slice.Destination with { Width = source.Width, Height = source.Height } };
+        Destination = slice.AllowScaling ? slice.Destination : slice.Destination with {
+            Width = slice.Rotation is 90 or 270 ? source.Height : source.Width,
+            Height = slice.Rotation is 90 or 270 ? source.Width : source.Height } };
 
     public static Slice[] MoveBoundary(Slice first, Slice second, bool vertical, int position)
     {

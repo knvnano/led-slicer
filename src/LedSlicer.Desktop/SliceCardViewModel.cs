@@ -24,6 +24,7 @@ public partial class SliceCardViewModel : ObservableObject
     [ObservableProperty] private bool _isSelected;
     public bool CanScale => AllowScaling && !Locked;
     public string LockIcon => Locked ? "●" : "○";
+    public string RotationLabel => $"{Model.Rotation}°";
     public SliceCardViewModel(MainWindowViewModel owner, Slice model) { _owner = owner; Model = model; Update(model); }
     public void Update(Slice slice)
     {
@@ -31,6 +32,7 @@ public partial class SliceCardViewModel : ObservableObject
         try
         {
             Model = slice; Name = slice.Name;
+            OnPropertyChanged(nameof(RotationLabel));
             SourceX = slice.Source.X; SourceY = slice.Source.Y; SourceWidth = slice.Source.Width; SourceHeight = slice.Source.Height;
             DestinationX = slice.Destination.X; DestinationY = slice.Destination.Y;
             DestinationWidth = slice.Destination.Width; DestinationHeight = slice.Destination.Height;
@@ -43,13 +45,15 @@ public partial class SliceCardViewModel : ObservableObject
         if (_synchronizing || Model.Locked) return;
         var candidate = Model with { Name = string.IsNullOrWhiteSpace(Name) ? Model.Name : Name.Trim(),
             Source = new(SourceX, SourceY, SourceWidth, SourceHeight),
-            Destination = new(DestinationX, DestinationY, AllowScaling ? DestinationWidth : SourceWidth, AllowScaling ? DestinationHeight : SourceHeight),
+            Destination = new(DestinationX, DestinationY, AllowScaling ? DestinationWidth : Model.Rotation is 90 or 270 ? SourceHeight : SourceWidth,
+                AllowScaling ? DestinationHeight : Model.Rotation is 90 or 270 ? SourceWidth : SourceHeight),
             AllowScaling = AllowScaling };
         if (!_owner.TryEditSlices([candidate])) Update(Model);
     }
     partial void OnAllowScalingChanged(bool value) { OnPropertyChanged(nameof(CanScale)); if (!_synchronizing) Commit(); }
     partial void OnLockedChanged(bool value) { OnPropertyChanged(nameof(CanScale)); OnPropertyChanged(nameof(LockIcon)); }
     [RelayCommand] private void Select() => _owner.SelectSlice(Id);
+    [RelayCommand] private void Rotate() => _owner.TryEditSlices([Model.RotateClockwise()]);
     [RelayCommand] private void Duplicate() { Select(); _owner.DuplicateSliceCommand.Execute(null); }
     [RelayCommand] private void Delete() { Select(); _owner.DeleteSliceCommand.Execute(null); }
     [RelayCommand] private void ToggleLock() => _owner.TryEditSlices([Model with { Locked = !Model.Locked }]);
