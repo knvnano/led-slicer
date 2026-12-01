@@ -16,6 +16,8 @@ public partial class MainWindowViewModel
     [ObservableProperty] private double _exportPercent;
     [ObservableProperty] private string _exportStatus = "Выберите профиль и файл назначения.";
     [ObservableProperty] private bool _isExporting;
+    [ObservableProperty] private bool _openExportFolder = true;
+    public event Func<string, Task>? ExportFolderRequested;
     private CancellationTokenSource? _exportCancellation;
     public string ExportExtension => ProfileIndex switch { 0 => ".png", 1 => ".jpg", 2 => ".mp4", _ => ".mkv" };
     private ExportOptions CurrentExportOptions => new((ExportProfile)Math.Clamp(ProfileIndex, 0, 3), Quality, OutputFps, (AudioMode)Math.Clamp(AudioIndex, 0, 2));
@@ -44,6 +46,15 @@ public partial class MainWindowViewModel
             ExportPercent = 100;
             ExportStatus = $"Готово: {path}"; Status = "Экспорт завершён.";
             log.Write("INFO", ExportStatus);
+            if (OpenExportFolder && ExportFolderRequested is { } handlers)
+            {
+                try
+                {
+                    var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
+                    foreach (Func<string, Task> handler in handlers.GetInvocationList()) await handler(directory);
+                }
+                catch (Exception ex) { log.Write("WARN", "Файл экспортирован, но не удалось открыть папку экспорта.", ex); }
+            }
         }
         catch (OperationCanceledException) { ExportStatus = "Экспорт отменён. Итоговый файл не создан."; log.Write("INFO", ExportStatus); }
         catch (Exception ex) { ExportStatus = ex.Message; ReportError(ex); }

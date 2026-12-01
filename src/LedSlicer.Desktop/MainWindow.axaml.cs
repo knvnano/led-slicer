@@ -25,8 +25,9 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         viewModel.AnimationsChanged += ApplyAnimations;
         Opened += async (_, _) => { ApplyAnimations(viewModel.Animations); await viewModel.CheckStartupToolsAsync(); };
-        SourceCanvas.SliceSelected += viewModel.SelectSlice;
-        OutputCanvas.SliceSelected += viewModel.SelectSlice;
+        SourceCanvas.SliceSelected += SelectFromCanvas;
+        OutputCanvas.SliceSelected += SelectFromCanvas;
+        viewModel.ExportFolderRequested += OpenExportDirectoryAsync;
         SourceCanvas.SliceEdited += viewModel.EditSlice;
         SourceCanvas.SlicesEdited += viewModel.EditSlices;
         OutputCanvas.SliceEdited += viewModel.EditSlice;
@@ -37,7 +38,19 @@ public partial class MainWindow : Window
             if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) && e.Key == Avalonia.Input.Key.Z) { viewModel.Session.Undo(); e.Handled = true; }
             if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) && e.Key == Avalonia.Input.Key.Y) { viewModel.Session.Redo(); e.Handled = true; }
         };
-        Closed += (_, _) => { viewModel.PropertyChanged -= ViewModelPropertyChanged; viewModel.Dispose(); };
+        Closed += (_, _) => { viewModel.ExportFolderRequested -= OpenExportDirectoryAsync; viewModel.PropertyChanged -= ViewModelPropertyChanged; viewModel.Dispose(); };
+    }
+    private void SelectFromCanvas(Guid? id)
+    {
+        _viewModel.SelectSlice(id);
+        if (id is { } selected) Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (_viewModel.SelectedId == selected) LayersList.CenterCard(selected);
+        }, Avalonia.Threading.DispatcherPriority.Loaded);
+    }
+    private async Task OpenExportDirectoryAsync(string path)
+    {
+        if (!await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path))) throw new IOException("Не удалось открыть папку: " + path);
     }
     private void ViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {

@@ -174,7 +174,8 @@ public sealed class SliceCanvas : Control
         }
         var selected = Project.Slices.FirstOrDefault(x => x.Id == SelectedId);
         var hit = selected is not null && HitHandle(selected, point) >= 0 ? selected
-            : Project.Slices.Reverse().FirstOrDefault(x => ToScreen(RectOf(x)).Inflate(7).Contains(point));
+            : Project.Slices.Reverse().FirstOrDefault(x => ToScreen(RectOf(x)).Contains(point))
+                ?? Project.Slices.Reverse().FirstOrDefault(x => ToScreen(RectOf(x)).Inflate(7).Contains(point));
         SliceSelected?.Invoke(hit?.Id);
         if (hit is null || hit.Locked || !hit.Source.Fits(Project.Source.Width, Project.Source.Height)) return;
         _corner = HitHandle(hit, point);

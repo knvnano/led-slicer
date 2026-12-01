@@ -53,6 +53,8 @@ internal static class Program
         var runner = new ProcessRunner(log); var media = new MediaService(settings, runner); var session = new ProjectSession();
         using var vm = new MainWindowViewModel(session, media, media, new JsonProjectStore(), settings, new ExportService(settings, runner, new CompositionService()), log, new PlaybackService(media), new HardwareLoadService());
         var window = new MainWindow(vm); window.Show(); Dispatcher.UIThread.RunJobs();
+        Require(vm.OpenExportFolder, "Open export folder must be enabled by default.");
+        vm.OpenExportFolder = false;
         await vm.CheckStartupToolsAsync();
         Require(!vm.AddSliceCommand.CanExecute(null), "Add layer must be unavailable before importing media.");
         vm.ReportError(new MediaToolUnavailableException("ffprobe", new IOException("test")));
@@ -89,12 +91,26 @@ internal static class Program
         await TestMissingEngineStartupAsync(output, settings, media, runner, log);
         await TestVideoPlaybackAsync(output, settings, media, runner, log);
         await TestExportLoadChartsAsync(output, settings, media, runner, log);
+        await TestExportFolderAsync(output, settings, media, log);
+    }
+    private static async Task TestExportFolderAsync(string output, ISettingsService settings, MediaService media, ILogFeed log)
+    {
+        var exporter = new GatedExporter(); exporter.Complete.TrySetResult();
+        using var vm = new MainWindowViewModel(new ProjectSession(), media, media, new JsonProjectStore(), settings, exporter, log, new PlaybackService(media), new HardwareLoadService());
+        var count = 0;
+        vm.ExportFolderRequested += directory => { Require(directory == Path.GetFullPath(output), "Wrong export directory."); count++; return Task.CompletedTask; };
+        await vm.ExportAsync(Path.Combine(output, "folder-test.png"));
+        Require(count == 1 && vm.ExportPercent == 100, "Successful export did not request its directory.");
+        vm.OpenExportFolder = false;
+        await vm.ExportAsync(Path.Combine(output, "folder-disabled.png"));
+        Require(count == 1, "Disabled folder option still opened a directory.");
     }
     private static async Task TestExportLoadChartsAsync(string output, ISettingsService settings, MediaService media, ProcessRunner runner, ILogFeed log)
     {
         var exporter = new GatedExporter();
         using var vm = new MainWindowViewModel(new ProjectSession(), media, media, new JsonProjectStore(), settings, exporter,
             log, new PlaybackService(media), new HardwareLoadService());
+        vm.OpenExportFolder = false;
         var window = new MainWindow(vm); window.Show(); await vm.CheckStartupToolsAsync();
         window.FindControl<TabControl>("Navigation")!.SelectedIndex = 1;
         var exporting = vm.ExportAsync(Path.Combine(output, "load-chart-test.mp4"));
@@ -280,6 +296,19 @@ internal static class Program
         window.MouseUp(start + new Point(0, 35), MouseButton.Left);
         Require(vm.Layers[0].Id == firstId && card.Opacity == 1, "Escape must restore the card and cancel reordering.");
         Require(!overlay.Children.Any(x => x.Name == "LayerInsertionIndicator"), "Insertion line must disappear after cancellation.");
+        var many = Enumerable.Range(0, 24).Select(i => Slice.Create($"Layer {i}", new(i * 4, 0, 4, 100), i * 4, 0)).ToArray();
+        vm.Session.Reset(new SlicerProject { Source = new("test.png", 100, 100), CanvasWidth = 100, CanvasHeight = 100, Slices = many });
+        var canvas = window.FindControl<SliceCanvas>("SourceCanvas")!; canvas.Fit();
+        Dispatcher.UIThread.RunJobs(); using var manyLayout = window.CaptureRenderedFrame();
+        var list = window.FindControl<LayerList>("LayersList")!;
+        var scroll = list.FindAncestorOfType<ScrollViewer>()!; scroll.Offset = default;
+        var selectionPoint = canvas.TranslatePoint(new Point(canvas.Bounds.Width / 2, canvas.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(selectionPoint, MouseButton.Left); window.MouseUp(selectionPoint, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Require(vm.SelectedId == many[12].Id && scroll.Offset.Y > 0, $"Canvas selection did not reveal the selected layer card: selected={Array.FindIndex(many, x => x.Id == vm.SelectedId)}, offset={scroll.Offset.Y}, extent={scroll.Extent.Height}, viewport={scroll.Viewport.Height}.");
+        var selectedCard = list.GetVisualDescendants().OfType<SliceCard>().First(x => x.DataContext is SliceCardViewModel model && model.Id == many[12].Id);
+        var cardCenter = selectedCard.TranslatePoint(new Point(0, selectedCard.Bounds.Height / 2), scroll)!.Value.Y;
+        Require(Math.Abs(cardCenter - scroll.Viewport.Height / 2) < 3, "Selected card was not centered in the list viewport.");
     }
     private static void TestCanvasGestures()
     {

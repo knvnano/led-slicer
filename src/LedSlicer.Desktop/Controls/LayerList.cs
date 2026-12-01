@@ -58,6 +58,15 @@ public sealed class LayerList : ItemsControl
         }
         return true;
     }
+    public void CenterCard(Guid id)
+    {
+        if (_source is not null) return;
+        var card = this.GetVisualDescendants().OfType<SliceCard>().FirstOrDefault(x => x.DataContext is SliceCardViewModel model && model.Id == id);
+        var scroll = this.FindAncestorOfType<ScrollViewer>();
+        if (card is null || scroll is null || card.TranslatePoint(default, scroll) is not { } point) return;
+        var offset = scroll.Offset.Y + point.Y + card.Bounds.Height / 2 - scroll.Viewport.Height / 2;
+        scroll.Offset = new Vector(scroll.Offset.X, Math.Clamp(offset, 0, Math.Max(0, scroll.Extent.Height - scroll.Viewport.Height)));
+    }
     internal void UpdateDrag(Guid dragged, Point point)
     {
         _drop = null;

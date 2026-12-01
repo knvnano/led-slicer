@@ -131,7 +131,9 @@
           <Grid ColumnDefinitions="*,*" ColumnSpacing="16"><StackPanel Spacing="6"><TextBlock Text="H.264 · CRF (меньше — лучше)" Classes="muted" /><NumericUpDown Value="{Binding Quality}" Minimum="0" Maximum="51" FormatString="0" /></StackPanel><StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="FPS · 0 = сохранить исходный" Classes="muted" /><NumericUpDown Value="{Binding OutputFps}" Minimum="0" Maximum="240" Increment="1" FormatString="0.###" /></StackPanel></Grid>
           <TextBlock Text="Звук видео" Classes="muted" /><ComboBox ItemsSource="{Binding AudioModes}" SelectedIndex="{Binding AudioIndex}" HorizontalAlignment="Stretch" />
         </StackPanel></Border>
-        <Border x:Name="ExportProgressPanel" Classes="card"><StackPanel Spacing="14"><TextBlock Text="Проверка проекта" FontSize="18" /><TextBlock Text="{Binding ValidationText}" Foreground="#FFC783" TextWrapping="Wrap" /><Button Content="Выбрать файл и конвертировать" Click="ExportFile" Classes="primary" HorizontalAlignment="Left" /><ProgressBar Value="{Binding ExportPercent}" Minimum="0" Maximum="100" Height="8" /><TextBlock Text="{Binding ExportStatus}" TextWrapping="Wrap" />
+        <Border x:Name="ExportProgressPanel" Classes="card"><StackPanel Spacing="14"><TextBlock Text="Проверка проекта" FontSize="18" /><TextBlock Text="{Binding ValidationText}" Foreground="#FFC783" TextWrapping="Wrap" /><Button Content="Выбрать файл и конвертировать" Click="ExportFile" Classes="primary" HorizontalAlignment="Left" />
+          <CheckBox Content="Открыть папку экспорта после завершения" IsChecked="{Binding OpenExportFolder}" FontSize="12" />
+          <ProgressBar Value="{Binding ExportPercent}" Minimum="0" Maximum="100" Height="8" /><TextBlock Text="{Binding ExportStatus}" TextWrapping="Wrap" />
           <StackPanel Spacing="10" IsVisible="{Binding HasLoadHistory}">
             <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
               <Border Background="#121821" CornerRadius="8" Padding="12"><StackPanel Spacing="8">
