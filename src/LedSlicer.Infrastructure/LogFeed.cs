@@ -21,7 +21,7 @@ public sealed class LogFeed : ILogFeed, IDisposable
         var layout = new PatternLayout("%date %-5level %message%newline%exception"); layout.ActivateOptions();
         var file = new RollingFileAppender { File = Path.Combine(directory, "ledslicer.log"), AppendToFile = true,
             RollingStyle = RollingFileAppender.RollingMode.Size, MaximumFileSize = "5MB", MaxSizeRollBackups = 5,
-            StaticLogFileName = true, Layout = layout };
+            StaticLogFileName = true, Layout = layout, LockingModel = new FileAppender.InterProcessLock() };
         file.ActivateOptions();
         var feed = new FeedAppender(this); feed.ActivateOptions();
         var repository = LogManager.CreateRepository(_repository); repository.Threshold = Level.Debug;

@@ -5,6 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Version>0.2.0</Version>
+    <Company>Nikolay Kozyr / LEDBELL</Company>
+    <Product>Led Slicer</Product>
+    <Copyright>Copyright © 2026 Nikolay Kozyr</Copyright>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup><Using Include="LedSlicer.Domain.Localizer" Alias="L" /></ItemGroup>

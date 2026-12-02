@@ -12,6 +12,7 @@ public partial class MainWindowViewModel
     public async Task ChangeLanguageAsync(string language)
     {
         L.Instance.SetLanguage(language);
+        OnPropertyChanged(nameof(IsRussian)); OnPropertyChanged(nameof(IsEnglish));
         await _languageSave.WaitAsync();
         try { await Settings.SaveAsync(Settings.Current with { Language = L.Instance.Language }); }
         catch (Exception ex) { log.Write("WARN", "Could not save interface language.", ex); }

@@ -90,7 +90,9 @@ internal static class Program
         navigation.SelectedIndex = 0; TestLayerCards(vm, window, output);
         session.MarkSaved(); window.Close(); TestCanvasGestures(); TestMagnetAndSharedBoundary();
         await TestMissingEngineStartupAsync(output, settings, media, runner, log);
-        await TestVideoPlaybackAsync(output, settings, media, runner, log);
+        if (Environment.GetEnvironmentVariable("LEDSLICER_SKIP_NATIVE_PLAYBACK") != "1")
+            await TestVideoPlaybackAsync(output, settings, media, runner, log);
+        else Console.WriteLine("Native WGL playback checks explicitly skipped for a CI runner without a GPU context.");
         await TestExportLoadChartsAsync(output, settings, media, runner, log);
         await TestExportFolderAsync(output, settings, media, log);
     }
@@ -111,7 +113,12 @@ internal static class Program
         var profile = vm.ProfileIndex; var audio = vm.AudioIndex;
         vm.Status = LedSlicer.Domain.Localizer.T("Text0022");
         vm.ProfileIndex = 3; vm.AudioIndex = 2;
-        await vm.ChangeLanguageAsync("en"); Dispatcher.UIThread.RunJobs();
+        var englishButton = window.FindControl<Avalonia.Controls.Primitives.ToggleButton>("EnglishLanguageButton")!;
+        var englishPoint = englishButton.TranslatePoint(new Point(englishButton.Bounds.Width / 2, englishButton.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(englishPoint, MouseButton.Left); window.MouseUp(englishPoint, MouseButton.Left);
+        await WaitUntilAsync(() => vm.IsEnglish && vm.Settings.Current.Language == "en"); Dispatcher.UIThread.RunJobs();
+        window.MouseDown(englishPoint, MouseButton.Left); window.MouseUp(englishPoint, MouseButton.Left); Dispatcher.UIThread.RunJobs();
+        Require(englishButton.IsChecked == true, "Clicking the active locale must keep its button selected.");
         Require(vm.IsEnglish && vm.Profiles[0].Contains("pixel-exact"), "English catalog did not update computed choices.");
         Require(vm.ProfileIndex == 3 && vm.AudioIndex == 2, "Language switch changed export selections.");
         Require(window.GetVisualDescendants().OfType<Button>().Any(x => Equals(x.Content, "Fit views")), "Static XAML text did not switch immediately: " + string.Join(" | ", window.GetVisualDescendants().OfType<Button>().Select(x => x.Content?.ToString())));
@@ -249,6 +256,13 @@ internal static class Program
         foreach (var entry in log.Entries.Where(x => x.Message.Contains("активный декодер"))) Console.WriteLine(entry.Message);
         vm.PauseCommand.Execute(null);
         using (var image = window.CaptureRenderedFrame()) image!.Save(Path.Combine(output, "mpv-4k-preview.png"), PngBitmapEncoderOptions.Default);
+        vm.Session.Apply(vm.Project with { Slices = [
+            Slice.Create("Top left", new(0, 0, 1920, 1080), 0, 0),
+            Slice.Create("Bottom right", new(1920, 1080, 1920, 1080), 1920, 1080) with { Rotation = 180 } ] });
+        vm.ShowDirectionMarkers = true;
+        await vm.ChangeLanguageAsync("en"); Dispatcher.UIThread.RunJobs();
+        using (var image = window.CaptureRenderedFrame()) image!.Save(Path.Combine(output, "editor-video-en.png"), PngBitmapEncoderOptions.Default);
+        await vm.ChangeLanguageAsync("ru");
         vm.Session.MarkSaved(); window.Close();
     }
     private static double MeanPixelError(byte[] actual, byte[] expected)

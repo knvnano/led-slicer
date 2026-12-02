@@ -1,94 +1,63 @@
-# Led Slicer
+<p align="center"><img src="docs/images/icon.png" width="112" alt="Led Slicer icon"></p>
+<h1 align="center">Led Slicer</h1>
+<p align="center">LED content mapping studio · Windows x64 · RU / ENG</p>
+<p align="center"><a href="https://github.com/knvnano/led-slicer/releases/latest">Download / Скачать</a> · <a href="README.ru.md">Русский</a> · <a href="docs/USER_GUIDE.md">User guide</a></p>
 
-Настольная студия подготовки фото и видео для LED-экранов. Предварительная версия **0.1.0**: Avalonia, .NET 10, libmpv, FFmpeg, log4net.
+[![Build](https://github.com/knvnano/led-slicer/actions/workflows/desktop.yml/badge.svg)](https://github.com/knvnano/led-slicer/actions/workflows/desktop.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-## Запуск
+Slice a long video or photo into arbitrary regions, rearrange them on an output canvas and export the assembled frame. Designed for LED processors that require long strips packed into a standard video frame.
 
-Текущий видеопредпросмотр — Debug-прототип libmpv для Windows x64. В этом рабочем каталоге библиотека уже подготовлена. Для нового клона выполните `./scripts/Get-Mpv.ps1`, откройте `LedSlicer.sln` в Visual Studio, выберите **Debug**, стартовый проект **LedSlicer.Desktop**, запустите F5. Скрипт загружает закреплённую сборку libmpv из [Windows-сборок, перечисленных mpv](https://mpv.io/installation/), проверяет SHA-256 и распаковывает в `tools/mpv/runtime`. Debug-сборка копирует DLL в свою папку `tools`. Релизный архив 0.1.0 не обновлён и этого проигрывателя не содержит.
+![English interface](docs/images/editor-en.png)
 
-Windows: распакуйте весь архив и откройте `LedSlicer.Desktop.exe`. Сборка самостоятельная, отдельная установка .NET не требуется. Если рядом есть `tools/ffmpeg.exe` и `tools/ffprobe.exe`, они обнаруживаются автоматически. Иначе откройте **Настройки**, укажите пути к FFmpeg и ffprobe, сохраните и нажмите **Проверить FFmpeg**. Для изменённых ранее настроек пути можно обновить вручную.
+## Install
 
-При запуске из Visual Studio Debug-сборка копирует уже загруженные FFmpeg/ffprobe из `tools/ffmpeg/*/bin` в свой каталог `tools`. Также работает поиск движка в папке исходного проекта и PATH. Сохранённые значения `ffmpeg`/`ffprobe` разрешаются автоматически. При отсутствии движка показывается сообщение в окне с переходом к настройкам. Добавление слоя доступно после загрузки исходника.
+Download **LedSlicer-0.2.0-win-x64-Setup.exe** from [Releases](https://github.com/knvnano/led-slicer/releases/latest). Choose English or Russian in the installer. Installation is per user; administrator rights, Visual Studio and a separate .NET installation are not required. The installer includes FFmpeg, ffprobe and libmpv, creates a Start menu entry and supports uninstall. The optional portable ZIP must be extracted in full; keep `tools` and the adjacent DLLs beside the EXE.
 
-При запуске автоматически проверяются оба инструмента. Если движок недоступен, сообщение содержит ссылку для скачивания и точный путь пользовательской папки `LocalApplicationData/LedSlicer/tools`. Поместите туда `ffmpeg.exe` и `ffprobe.exe` (на Linux/macOS — `ffmpeg` и `ffprobe` с правом исполнения), затем нажмите **Проверить FFmpeg**. Кнопка **Открыть директорию FFmpeg** в настройках открывает папку найденного FFmpeg; если файл не найден — пользовательскую папку установки.
+Windows 10/11 x64. The installer is not code-signed. Hardware decoding depends on the codec, resolution, driver and GPU. Windows playback is implemented; Linux/macOS playback adapters are not included in this release.
 
-Linux/macOS: после распаковки запустите `./LedSlicer.Desktop`. Нужен FFmpeg в PATH либо явно заданные пути. Пакеты для этих ОС пока подготовлены на уровне конфигурации сборки; нативная проверка на Linux/macOS ещё не выполнена. macOS-пакет не подписан. На Linux нужны системные библиотеки, указанные в [документации Avalonia](https://docs.avaloniaui.net/docs/supported-platforms).
+## Features
 
-## Подготовка контента
+- Shared source/output preview from one persistent libmpv decoder; hardware decoding when supported.
+- Lightweight preview scaled on the GPU, up to 1920×1080; no full proxy-video render. Full source resolution is used for export.
+- Fast seeking, exact frame on release, loop playback and Space play/pause.
+- Mouse crop/placement/resize, snapping and shared-edge adjustment; card drag-and-drop ordering.
+- Per-part 0° / 90° / 180° / 270° rotation, lock, duplicate and delete.
+- Direction markers burned into every part when enabled; default arrows point up and follow rotation.
+- PNG/JPEG, H.264 MP4 and lossless FFV1 MKV; CPU/GPU load charts during conversion.
+- Live RU/ENG switch, editable numerical fields, undo/redo and JSON projects.
+- Open export folder automatically after successful conversion (enabled by default).
 
-1. Откройте фото/видео кнопкой или перетащите файл в окно.
-2. Выберите число равных частей либо добавляйте фрагменты вручную. На исходнике можно включить **Рисовать область**.
-3. На верхнем холсте задайте вырезание, на нижнем — расположение в результате. Размер холста и координаты доступны в компактных карточках справа. Ввод применяется по Enter или при выходе из поля. Колесо меняет координаты сразу: обычный шаг 4 px, Shift — 8 px, Ctrl — 1 px.
-4. Перетаскивайте рамки и угловые маркеры. Масштаб результата по умолчанию 1:1; изменение размера результата разрешается отдельным флажком.
-   Кнопка с углом в шапке слоя поворачивает вырезку по часовой стрелке: 0°, 90°, 180°, 270°. Поворот сразу виден на выходном холсте и учитывается при экспорте. При 90°/270° ширина и высота размещения меняются местами; X/Y и область исходника сохраняются. При необходимости увеличьте выходной холст или переместите часть, чтобы она помещалась целиком.
-5. Откройте **Экспорт**, выберите профиль и нажмите **Выбрать файл и конвертировать**. Существующий файл движок не перезаписывает — выберите новое имя.
+## Quick start
 
-Сохранённая схема имеет расширение `.ledslicer.json`. Если исходник перемещён, проект откроется без предпросмотра: кнопка **Найти исходник** восстанавливает путь к файлу того же разрешения. Карточки слоёв перетаскиваются за ⠿ или свободное место карточки; пиктограммы в шапке блокируют, дублируют и удаляют слой.
+1. Open a photo/video. Use Equal parts, the 5616×468 preset or the pencil tool to draw regions.
+2. Set source crops on the upper canvas and destinations on the lower canvas. Use the angle button in a layer card to rotate.
+3. Use Play or Space to preview both canvases. Use ↻ to repeat. Toggle Direction marker beside Fit views when orientation arrows are needed.
+4. Open Export, choose a profile and destination. The source and existing destination files are never overwritten.
 
-При изменении размера рамки её границы примагничиваются к соседним частям; совпадение подсвечивается направляющей. У соприкасающихся частей верхнего холста появляется цветная полоска: под вертикальной границей — вниз, у горизонтальной — вправо. Перетаскивание полоски двигает общую границу сразу двух частей без зазора; один шаг отмены восстанавливает обе области. Заблокированные части в совместном изменении не участвуют.
+Arrow markers change the exported pixels intentionally. With markers off, PNG/FFV1 at 1:1 preserve the supported 8-bit RGB content. HDR and deeper exact-color workflows require explicit preprocessing. H.264 requires even output dimensions. Preview is silent; exported audio is selectable. Maximum 128 parts, 32768 pixels per side, 100 MP per source/canvas; actual decoder/encoder limits may be lower.
 
-Колёсико — приближение; средняя кнопка мыши — перемещение вида; двойной щелчок — вписать. Стрелки двигают выбранную область на 1 px, Shift+стрелки — на 10 px. Ctrl+Z/Ctrl+Y — история действий. При сильном приближении появляется пиксельная сетка. Фрагменты можно копировать, блокировать и менять их порядок наложения.
+## Documentation and development
 
-Под областью экспорта расположена панель воспроизведения: Play, пауза, первый и последний кадр, ползунок позиции с точным временем. Оба холста получают один общий кадр от постоянной сессии libmpv. При перетаскивании ползунка используется быстрый поиск ключевых кадров, после отпускания — точный переход. Если ролик играл, воспроизведение продолжается; на паузе остаётся выбранный кадр. Под временем указаны размер предпросмотра и фактический декодер. Для фото и пустого проекта кнопки недоступны.
-
-Кнопка ↻ включает циклическое воспроизведение и подсвечивается мятным цветом. Пробел переключает воспроизведение/паузу; при вводе текста или чисел он не управляет плеером. Удержание пробела не вызывает повторных переключений.
-
-На главной панели редактора справа от **Вписать виды** галочка **Стрелка-маркер** добавляет на каждую часть жёлтую стрелку на чёрной подложке. При 0° она направлена вверх, при 90° — вправо, при 180° — вниз, при 270° — влево. Маркеры видны на выходном холсте и встроены в итоговое фото/каждый кадр видео. Настройка сохраняется в проекте, по умолчанию выключена. Для длинных схем экспорта используется загрузка фильтра из файла через `-/filter_complex`, поддерживаемая комплектным FFmpeg 9.1.
-
-## Профили
-
-| Профиль | Назначение |
-| --- | --- |
-| PNG | Точные 8-битные RGB-пиксели при масштабе 1:1; прозрачность накладывается на чёрный фон |
-| JPEG | Изображение с потерями |
-| MP4 / H.264 | Совместимое видео, CRF 0–51; YUV420, чётные стороны холста |
-| MKV / FFV1 | Видео без потерь в рабочей модели RGB 8 бит |
-
-FPS 0 сохраняет временные метки исходника, включая VFR. Положительный FPS задаёт постоянную частоту. Звук можно копировать, перекодировать в AAC/FLAC или отключить; режим Авто перекодирует несовместимый с MP4 звук. Видеопредпросмотр libmpv — без звука, до 30 fps и максимум 1920×1080 с сохранением пропорций; ширина берётся из настроек (по умолчанию 1600), маленькие кадры не увеличиваются. Уменьшение выполняется на GPU на лету без полного рендера или создания прокси-файла. Параметры предпросмотра не меняют координаты и полный размер экспорта.
-
-Для декодирования запрашивается `hwdec=auto-copy`; при неподдерживаемом кодеке/размере используется CPU. Прототип копирует декодированный кадр из аппаратного декодера и читает уменьшенный OpenGL-буфер для Avalonia: это не zero-copy. Исходное разрешение всё равно требуется декодировать, поэтому гарантии воспроизведения любого размера нет. Проверены H.264 3840×2160 с `d3d11va-copy` и FFV1 с CPU. Нативная поверхность сейчас Windows/WGL; для Linux/macOS необходимо добавить адаптер OpenGL. FFmpeg-процесс не участвует в воспроизведении и перемотке; ffprobe остаётся для метаданных, FFmpeg — для экспорта и фото-предпросмотра.
-
-Точные профили не уменьшают глубину цвета молча: исходники глубже 8 бит отклоняются. HDR требует предварительного явного преобразования в SDR. Поворот видео поддерживается с шагом 90°. Лимиты: 128 областей, сторона холста до 32768 px, исходник/холст до 100 Мп; у конкретного кодека могут быть меньшие ограничения. GPU-экспорт, пакетная очередь, HDR/16-bit и воспроизведение звука не входят в эту версию.
-
-## Эталонный LED-пресет
-
-Исходник **5616×468**, выход **2496×1404**, чёрный фон:
-
-| Часть | Вырезание X,Y,W,H | Вставка X,Y |
-| --- | --- | --- |
-| A | 0,0,2496,468 | 0,0 |
-| B | 2496,0,2288,468 | 0,468 |
-| C | 4784,0,832,468 | 0,936 |
-
-Пресет применяется только к исходнику нужного разрешения, без автоматического масштабирования.
-
-## Разработка
-
-Откройте `LedSlicer.sln` или выполните:
-
-Текущие изменения интерфейса проверяются в Debug. Архив предварительной версии 0.1.0 не пересобирается до отдельного запроса на релиз.
+- [User guide — English / Русский](docs/USER_GUIDE.md)
+- [Build, tests and installer](docs/BUILDING.md)
+- [Architecture and localization](docs/ARCHITECTURE.md)
+- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+- [Third-party notices](THIRD_PARTY_NOTICES.md) · [Native source references](docs/SOURCES.md)
 
 ```powershell
+./scripts/Get-Mpv.ps1
 dotnet restore LedSlicer.sln
 dotnet build LedSlicer.sln
 dotnet run --project src/LedSlicer.Desktop
 ```
 
-Слои: Domain — данные и правила; Application — сценарии/контракты; Infrastructure — JSON/настройки/log4net; Infrastructure.FFmpeg — анализ, фото-предпросмотр, фильтры и экспорт; Infrastructure.Mpv — постоянный видеодекодер, seek и GPU-предпросмотр; Desktop — Avalonia/MVVM. Старый FFmpeg PlaybackService сохранён для тестов, в Desktop используется MpvPlaybackService. Подробности: [план](DEVELOPMENT_PLAN.md), [отчёт](WORK_LOG.md).
+.NET SDK 10 is required for development. FFmpeg 9.1 is supplied in the published Windows package. For source builds install FFmpeg/ffprobe or set their paths in Settings. Tests use `LEDSLICER_FFMPEG` and `LEDSLICER_FFPROBE` when specified. No API key, account or telemetry service is required by the app.
 
-Проверки требуют FFmpeg с PNG, MJPEG, libx264 и FFV1. По умолчанию ищутся `ffmpeg` и `ffprobe` в PATH, либо задайте `LEDSLICER_FFMPEG` / `LEDSLICER_FFPROBE` полными путями.
+## Developer
 
-```powershell
-dotnet test tests/LedSlicer.Tests
-dotnet run --project tests/LedSlicer.UiSmoke -- artifacts/ui
-# Необязательный второй аргумент — исходный PNG для полного сценария LED-пресета.
-./scripts/Publish.ps1 -Runtime win-x64
-```
+**Nikolay Kozyr / Николай Козыр** · [Telegram @digitalbudda](https://t.me/digitalbudda)
 
-Скрипт поддерживает Windows/Linux/macOS, x64/arm64. Необязательный `-FfmpegDirectory` указывает корень подходящей сборки FFmpeg с папкой bin. Скрипт ничего не загружает автоматически. CI готовит пакеты и запускает проверки на трёх ОС после будущего подключения GitHub; сейчас он не запускался.
+[www.ledbell.ru](https://www.ledbell.ru) · [www.ledbell.com](https://www.ledbell.com) · [ледбелл.рф](https://ледбелл.рф)
 
-Журналы и настройки хранятся в пользовательской папке LocalApplicationData/LedSlicer. Журнал ограничен 1000 записями в памяти, вкладка показывает последние 300 отфильтрованных. Файловый журнал — 5 МБ с пятью архивами.
-
-Во время конвертации на вкладке экспорта показываются графики общей загрузки CPU и GPU (0–100%, обновление раз в секунду, до 60 измерений). История сохраняется до следующей конвертации. Это показатели всего компьютера, включая другие программы. CPU читается системным адаптером; GPU в Windows — по самому загруженному движку системных счётчиков. На платформах/драйверах без доступного GPU-счётчика выводится «Нет данных», график не подменяется нулём. Мониторинг останавливается после завершения, ошибки или отмены экспорта. Наличие графика GPU не включает аппаратное кодирование: профиль H.264 этой версии использует libx264 на CPU.
-
-Сборки 0.1.0 предназначены для локальной проверки. Нативные файловые диалоги, длительные нагрузочные сценарии и работа на Linux/macOS требуют отдельной приёмки. Уведомления о компонентах: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Led Slicer source is available under **GPL-3.0-or-later**. Native and managed third-party components retain their own licenses. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

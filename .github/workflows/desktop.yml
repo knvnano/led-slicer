@@ -1,4 +1,4 @@
-name: Desktop build and checks
+name: Windows build and checks
 on:
   push:
   pull_request:
@@ -13,10 +13,6 @@ jobs:
         include:
           - os: windows-latest
             rid: win-x64
-          - os: ubuntu-latest
-            rid: linux-x64
-          - os: macos-latest
-            rid: osx-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -26,6 +22,9 @@ jobs:
       - name: FFmpeg on Windows
         if: runner.os == 'Windows'
         run: choco install ffmpeg --no-progress -y
+      - name: Prepare libmpv
+        shell: pwsh
+        run: ./scripts/Get-Mpv.ps1
       - name: FFmpeg on Linux
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg libfontconfig1
@@ -36,9 +35,8 @@ jobs:
       - run: dotnet build LedSlicer.sln -c Release --no-restore
       - run: dotnet test tests/LedSlicer.Tests -c Release --no-build --logger trx
       - run: dotnet run --project tests/LedSlicer.UiSmoke -c Release --no-build -- artifacts/ui-ci
-      - name: Package
-        shell: pwsh
-        run: ./scripts/Publish.ps1 -Runtime ${{ matrix.rid }}
+        env:
+          LEDSLICER_SKIP_NATIVE_PLAYBACK: '1'
       - uses: actions/upload-artifact@v6
         if: always()
         with:

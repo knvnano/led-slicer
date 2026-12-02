@@ -1,0 +1,226 @@
+[
+  {
+    "name": "Avalonia.Angle.Windows.Natives",
+    "version": "2.1.27548.20260419",
+    "license": "LICENSE",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/angle/"
+  },
+  {
+    "name": "Avalonia.BuildServices",
+    "version": "11.3.2",
+    "license": "MIT",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/Avalonia.BuildServices"
+  },
+  {
+    "name": "Avalonia.Desktop",
+    "version": "12.1.4",
+    "license": "MIT",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/Avalonia/"
+  },
+  {
+    "name": "Avalonia.FreeDesktop.AtSpi",
+    "version": "12.1.4",
+    "license": "MIT",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/Avalonia/"
+  },
+  {
+    "name": "Avalonia.FreeDesktop",
+    "version": "12.1.4",
+    "license": "MIT",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/Avalonia/"
+  },
+  {
+    "name": "Avalonia.HarfBuzz",
+    "version": "12.1.4",
+    "license": "MIT",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/Avalonia/"
+  },
+  {
+    "name": "Avalonia.Native",
+    "version": "12.1.4",
+    "license": "MIT",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/Avalonia/"
+  },
+  {
+    "name": "Avalonia.Remote.Protocol",
+    "version": "12.1.4",
+    "license": "MIT",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/Avalonia/"
+  },
+  {
+    "name": "Avalonia.Skia",
+    "version": "12.1.4",
+    "license": "MIT",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/Avalonia/"
+  },
+  {
+    "name": "Avalonia.Themes.Fluent",
+    "version": "12.1.4",
+    "license": "MIT",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/Avalonia/"
+  },
+  {
+    "name": "Avalonia.Win32",
+    "version": "12.1.4",
+    "license": "MIT",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/Avalonia/"
+  },
+  {
+    "name": "Avalonia.X11",
+    "version": "12.1.4",
+    "license": "MIT",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/Avalonia/"
+  },
+  {
+    "name": "Avalonia",
+    "version": "12.1.4",
+    "license": "MIT",
+    "authors": "Avalonia Team",
+    "source": "https://github.com/AvaloniaUI/Avalonia/"
+  },
+  {
+    "name": "CommunityToolkit.Mvvm",
+    "version": "8.4.2",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://github.com/CommunityToolkit/dotnet"
+  },
+  {
+    "name": "HarfBuzzSharp.NativeAssets.Linux",
+    "version": "8.3.1.3",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  {
+    "name": "HarfBuzzSharp.NativeAssets.WebAssembly",
+    "version": "8.3.1.3",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  {
+    "name": "HarfBuzzSharp.NativeAssets.Win32",
+    "version": "8.3.1.3",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  {
+    "name": "HarfBuzzSharp.NativeAssets.macOS",
+    "version": "8.3.1.3",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  {
+    "name": "HarfBuzzSharp",
+    "version": "8.3.1.3",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  {
+    "name": "MicroCom.Runtime",
+    "version": "0.11.6",
+    "license": "MIT",
+    "authors": "MicroCom.Runtime",
+    "source": "https://github.com/kekekeks/MicroCom"
+  },
+  {
+    "name": "Microsoft.Extensions.DependencyInjection.Abstractions",
+    "version": "10.0.8",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://github.com/dotnet/dotnet"
+  },
+  {
+    "name": "Microsoft.Extensions.DependencyInjection",
+    "version": "10.0.8",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://github.com/dotnet/dotnet"
+  },
+  {
+    "name": "SkiaSharp.NativeAssets.Linux",
+    "version": "3.119.4",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  {
+    "name": "SkiaSharp.NativeAssets.WebAssembly",
+    "version": "3.119.4",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  {
+    "name": "SkiaSharp.NativeAssets.Win32",
+    "version": "3.119.4",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  {
+    "name": "SkiaSharp.NativeAssets.macOS",
+    "version": "3.119.4",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  {
+    "name": "SkiaSharp",
+    "version": "3.119.4",
+    "license": "MIT",
+    "authors": "Microsoft",
+    "source": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  {
+    "name": "System.Configuration.ConfigurationManager",
+    "version": "4.5.0",
+    "license": "",
+    "authors": "Microsoft",
+    "source": ""
+  },
+  {
+    "name": "System.Security.Cryptography.ProtectedData",
+    "version": "4.5.0",
+    "license": "",
+    "authors": "Microsoft",
+    "source": ""
+  },
+  {
+    "name": "System.Security.Permissions",
+    "version": "4.5.0",
+    "license": "",
+    "authors": "Microsoft",
+    "source": ""
+  },
+  {
+    "name": "Tmds.DBus.Protocol",
+    "version": "0.94.1",
+    "license": "MIT",
+    "authors": "Tom Deseyn",
+    "source": "https://github.com/tmds/Tmds.DBus.git"
+  },
+  {
+    "name": "log4net",
+    "version": "3.6.0",
+    "license": "Apache-2.0",
+    "authors": "The Apache Software Foundation",
+    "source": "https://github.com/apache/logging-log4net"
+  }
+]

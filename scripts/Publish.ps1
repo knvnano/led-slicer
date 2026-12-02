@@ -5,6 +5,7 @@ param(
     [string]$MpvDirectory = ''
 )
 $ErrorActionPreference = 'Stop'
+$taskVersion = '0.2.0'
 $taskRoot = Split-Path -Parent $PSScriptRoot
 $taskStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $taskOutput = Join-Path $taskRoot "artifacts/packages/$Runtime-$taskStamp"
@@ -16,6 +17,11 @@ if ($Runtime -eq 'win-x64' -and -not (Test-Path -LiteralPath (Join-Path $MpvDire
 dotnet publish (Join-Path $taskRoot 'src/LedSlicer.Desktop/LedSlicer.Desktop.csproj') -c Release -r $Runtime --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false -p:UseSharedCompilation=false -o $taskOutput
 if ($LASTEXITCODE -ne 0) { throw 'Сборка завершилась с ошибкой.' }
 Copy-Item -LiteralPath (Join-Path $taskRoot 'README.md'), (Join-Path $taskRoot 'THIRD_PARTY_NOTICES.md') -Destination $taskOutput -Force
+foreach ($taskDocument in 'README.ru.md','LICENSE','CHANGELOG.md') {
+    if (Test-Path -LiteralPath (Join-Path $taskRoot $taskDocument)) { Copy-Item -LiteralPath (Join-Path $taskRoot $taskDocument) -Destination $taskOutput -Force }
+}
+if (Test-Path -LiteralPath (Join-Path $taskRoot 'licenses')) { Copy-Item -LiteralPath (Join-Path $taskRoot 'licenses') -Destination $taskOutput -Recurse -Force }
+if (Test-Path -LiteralPath (Join-Path $taskRoot 'docs')) { Copy-Item -LiteralPath (Join-Path $taskRoot 'docs') -Destination $taskOutput -Recurse -Force }
 if ($MpvDirectory) {
     $taskMpvOutput = Join-Path $taskOutput 'tools'
     New-Item -ItemType Directory -Path $taskMpvOutput -Force | Out-Null
@@ -37,10 +43,10 @@ if ($FfmpegDirectory) {
     'FFmpeg supplied separately for this local build. Provider: https://www.gyan.dev/ffmpeg/builds/ . Consult included FFmpeg license and build configuration before redistribution.' | Set-Content -LiteralPath (Join-Path $taskToolOutput 'ENGINE_NOTICE.txt')
 }
 if ($Runtime.StartsWith('win-')) {
-    $taskArchive = Join-Path $taskRoot "artifacts/LedSlicer-0.1.0-$Runtime-$taskStamp.zip"
+    $taskArchive = Join-Path $taskRoot "artifacts/LedSlicer-$taskVersion-$Runtime-$taskStamp.zip"
     Compress-Archive -Path (Join-Path $taskOutput '*') -DestinationPath $taskArchive -Force
 } else {
-    $taskArchive = Join-Path $taskRoot "artifacts/LedSlicer-0.1.0-$Runtime-$taskStamp.tar.gz"
+    $taskArchive = Join-Path $taskRoot "artifacts/LedSlicer-$taskVersion-$Runtime-$taskStamp.tar.gz"
     & tar -czf $taskArchive -C $taskOutput .
     if ($LASTEXITCODE -ne 0) { throw 'Не удалось создать архив.' }
 }

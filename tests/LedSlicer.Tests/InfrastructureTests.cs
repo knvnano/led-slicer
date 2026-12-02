@@ -6,6 +6,21 @@ namespace LedSlicer.Tests;
 
 public class InfrastructureTests
 {
+    [Fact] public void MultipleInstancesCanWriteTheSameLog()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+        try
+        {
+            using (var first = new LogFeed(directory))
+            using (var second = new LogFeed(directory))
+            {
+                first.Write("INFO", "first-instance"); second.Write("INFO", "second-instance");
+            }
+            var text = File.ReadAllText(Path.Combine(directory, "ledslicer.log"));
+            Assert.Contains("first-instance", text); Assert.Contains("second-instance", text);
+        }
+        finally { Directory.Delete(directory, true); }
+    }
     [Fact] public async Task SettingsPersistAndRejectInvalidValues()
     {
         var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
