@@ -33,6 +33,53 @@ public class MediaIntegrationTests : IDisposable
     }
     private async Task<byte[]> DecodeRgb(string path) => await _runner.RunAsync(_settings.Current.FfmpegPath,
         ["-v", "error", "-i", path, "-map", "0:V:0", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]);
+    [Fact] public async Task ManyMarkersExportWithoutWindowsCommandLineLimit()
+    {
+        var (path, _) = await CreateImage(40, 24);
+        var project = new SlicerProject { Source = new(path, 40, 24), CanvasWidth = 40 * 96, CanvasHeight = 24,
+            Slices = Enumerable.Range(0, 96).Select(i => Slice.Create($"Part {i}", new(0, 0, 40, 24), i * 40, 0)).ToArray(),
+            Export = new(DirectionMarkers: true) };
+        Assert.True(new CompositionService().BuildFilter(project).Length > 32768);
+        var output = FilePath("many-markers.png");
+        await new ExportService(_settings, _runner, new CompositionService()).ExportAsync(project, output);
+        var actual = await DecodeRgb(output);
+        for (var i = 0; i < 96; i++)
+        {
+            var index = (8 * project.CanvasWidth + i * 40 + 19) * 3;
+            Assert.Equal(new byte[] { 255, 224, 102 }, actual[index..(index + 3)]);
+        }
+        Assert.Empty(Directory.GetFiles(_directory, "*.filter"));
+    }
+    [Theory]
+    [InlineData(0, false)] [InlineData(90, false)] [InlineData(180, false)] [InlineData(270, false)]
+    [InlineData(0, true)] [InlineData(90, true)] [InlineData(180, true)] [InlineData(270, true)]
+    public async Task DirectionMarkerIsBurnedIntoEveryOrientation(int angle, bool video)
+    {
+        var (path, pixels) = await CreateImage(40, 24);
+        if (video)
+        {
+            var videoPath = FilePath("marker-source.mkv");
+            await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-i", path, "-c:v", "ffv1", "-pix_fmt", "bgr0", videoPath]);
+            path = videoPath;
+        }
+        var slice = Slice.Create("arrow", new(0, 0, 40, 24), 0, 0);
+        for (var turn = 0; turn < angle / 90; turn++) slice = slice.RotateClockwise();
+        var project = new SlicerProject { Source = new(path, 40, 24, IsImage: !video), CanvasWidth = slice.Destination.Width,
+            CanvasHeight = slice.Destination.Height, Slices = [slice], Export = new(video ? ExportProfile.Ffv1 : ExportProfile.Png, DirectionMarkers: true) };
+        var expected = new byte[40 * 24 * 3];
+        for (var y = 0; y < 24; y++) for (var x = 0; x < 40; x++)
+        {
+            var (dx, dy) = angle switch { 90 => (23 - y, x), 180 => (39 - x, 23 - y), 270 => (y, 39 - x), _ => (x, y) };
+            var destination = (dy * project.CanvasWidth + dx) * 3;
+            Buffer.BlockCopy(pixels, (y * 40 + x) * 3, expected, destination, 3);
+            if (x >= 15 && x < 25 && y >= 7 && y < 17) Array.Clear(expected, destination, 3);
+            var arrow = y is >= 8 and <= 11 && Math.Abs(x - 19) <= y - 8 || y is >= 12 and <= 15 && x is >= 19 and <= 20;
+            if (arrow) { expected[destination] = 255; expected[destination + 1] = 224; expected[destination + 2] = 102; }
+        }
+        var output = FilePath(video ? "marked.mkv" : "marked.png");
+        await new ExportService(_settings, _runner, new CompositionService()).ExportAsync(project, output);
+        Assert.Equal(expected, await DecodeRgb(output));
+    }
     [Theory]
     [InlineData(0)] [InlineData(90)] [InlineData(180)] [InlineData(270)]
     public async Task RotatedCropExportsEveryPixelExactly(int angle)

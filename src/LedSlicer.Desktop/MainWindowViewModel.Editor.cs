@@ -28,6 +28,7 @@ public partial class MainWindowViewModel
     private void RefreshProject()
     {
         var id = SelectedSlice?.Id; Project = Session.Current;
+        ShowDirectionMarkers = Project.Export.DirectionMarkers;
         SelectedSlice = Project.Slices.FirstOrDefault(x => x.Id == id) ?? Project.Slices.FirstOrDefault();
         SynchronizeLayers();
         CanvasWidth = Project.CanvasWidth; CanvasHeight = Project.CanvasHeight;

@@ -17,10 +17,15 @@ public partial class MainWindowViewModel
     [ObservableProperty] private string _exportStatus = "Выберите профиль и файл назначения.";
     [ObservableProperty] private bool _isExporting;
     [ObservableProperty] private bool _openExportFolder = true;
+    [ObservableProperty] private bool _showDirectionMarkers;
+    partial void OnShowDirectionMarkersChanged(bool value)
+    {
+        if (Project.Export.DirectionMarkers != value) Session.Apply(Project with { Export = Project.Export with { DirectionMarkers = value } });
+    }
     public event Func<string, Task>? ExportFolderRequested;
     private CancellationTokenSource? _exportCancellation;
     public string ExportExtension => ProfileIndex switch { 0 => ".png", 1 => ".jpg", 2 => ".mp4", _ => ".mkv" };
-    private ExportOptions CurrentExportOptions => new((ExportProfile)Math.Clamp(ProfileIndex, 0, 3), Quality, OutputFps, (AudioMode)Math.Clamp(AudioIndex, 0, 2));
+    private ExportOptions CurrentExportOptions => new((ExportProfile)Math.Clamp(ProfileIndex, 0, 3), Quality, OutputFps, (AudioMode)Math.Clamp(AudioIndex, 0, 2), ShowDirectionMarkers);
     public async Task ExportAsync(string path)
     {
         if (IsExporting) return;

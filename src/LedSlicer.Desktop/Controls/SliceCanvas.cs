@@ -82,6 +82,12 @@ public sealed class SliceCanvas : Control
                                 ? new Rect(center.X - rect.Height / 2, center.Y - rect.Width / 2, rect.Height, rect.Width) : rect;
                             using (context.PushTransform(transform)) context.DrawImage(image, crop, target);
                         }
+                        if (project.Export.DirectionMarkers)
+                            foreach (var box in DirectionMarker.Boxes(slice.Destination.Width, slice.Destination.Height, slice.Rotation))
+                            {
+                                var marker = box.Rect with { X = box.Rect.X + slice.Destination.X, Y = box.Rect.Y + slice.Destination.Y };
+                                context.FillRectangle(box.Foreground ? new SolidColorBrush(Color.Parse("#FFE066")) : Brushes.Black, ToScreen(marker));
+                            }
                     }
                 }
             if (t.Scale >= 8)

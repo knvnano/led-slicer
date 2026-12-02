@@ -7,6 +7,15 @@ namespace LedSlicer.Tests;
 
 public class SliceRotationTests
 {
+    [Fact] public void MarkerSettingRoundTripsAndGeometryFitsTinyAndScaledPieces()
+    {
+        var options = new ExportOptions(DirectionMarkers: true);
+        Assert.Equal(options, JsonSerializer.Deserialize<ExportOptions>(JsonSerializer.Serialize(options)));
+        Assert.False(new ExportOptions().DirectionMarkers);
+        foreach (var size in new[] { (1, 1), (2, 20), (17, 7), (468, 2496) })
+            foreach (var angle in new[] { 0, 90, 180, 270 })
+                Assert.All(DirectionMarker.Boxes(size.Item1, size.Item2, angle), box => Assert.True(box.Rect.Fits(size.Item1, size.Item2)));
+    }
     [Fact] public void FourClicksRestoreGeometryAndRotationSurvivesSerialization()
     {
         var original = Slice.Create("A", new(5, 6, 70, 30), 10, 20);

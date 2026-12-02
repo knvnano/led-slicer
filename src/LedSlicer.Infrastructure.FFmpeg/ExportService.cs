@@ -37,9 +37,10 @@ public sealed class ExportService(ISettingsService settings, ProcessRunner runne
         if (!Path.GetExtension(destination).Equals(extension, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException($"Для выбранного профиля требуется расширение {extension}.");
         var temp = Path.Combine(Path.GetDirectoryName(destination)!, $".ledslicer-{Guid.NewGuid():N}{extension}");
+        var filterFile = temp + ".filter";
         await CheckCapabilitiesAsync(encoder, cancellationToken);
         var args = new List<string> { "-hide_banner", "-v", "error", "-nostdin", "-n", "-i", source.Path,
-            "-filter_complex", filter, "-map", "[out]", "-c:v", encoder, "-pix_fmt", pixelFormat };
+            "-/filter_complex", filterFile, "-map", "[out]", "-c:v", encoder, "-pix_fmt", pixelFormat };
         if (image) args.AddRange(["-frames:v", "1", "-an"]);
         else
         {
@@ -60,6 +61,7 @@ public sealed class ExportService(ISettingsService settings, ProcessRunner runne
         var seconds = 0d; var speed = "";
         try
         {
+            await File.WriteAllTextAsync(filterFile, filter, new UTF8Encoding(false), cancellationToken);
             await runner.RunAsync(settings.Current.FfmpegPath, args, cancellationToken, line =>
             {
                 var pair = line.Split('=', 2); if (pair.Length != 2) return;
@@ -71,7 +73,7 @@ public sealed class ExportService(ISettingsService settings, ProcessRunner runne
             File.Move(temp, destination);
             progress?.Report(new(1, 0, ""));
         }
-        finally { if (File.Exists(temp)) File.Delete(temp); }
+        finally { if (File.Exists(temp)) File.Delete(temp); if (File.Exists(filterFile)) File.Delete(filterFile); }
     }
     private async Task CheckCapabilitiesAsync(string encoder, CancellationToken cancellationToken)
     {

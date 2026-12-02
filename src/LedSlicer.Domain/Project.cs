@@ -24,7 +24,7 @@ public sealed record Slice(Guid Id, string Name, PixelRect Source, PixelRect Des
 public enum ExportProfile { Png, Jpeg, H264, Ffv1 }
 public enum AudioMode { Auto, Encode, Mute }
 public sealed record ExportOptions(ExportProfile Profile = ExportProfile.Png, int Quality = 18,
-    double FramesPerSecond = 0, AudioMode Audio = AudioMode.Auto);
+    double FramesPerSecond = 0, AudioMode Audio = AudioMode.Auto, bool DirectionMarkers = false);
 
 public sealed record SlicerProject
 {

@@ -331,6 +331,14 @@ internal static class Program
         var selectedCard = list.GetVisualDescendants().OfType<SliceCard>().First(x => x.DataContext is SliceCardViewModel model && model.Id == many[12].Id);
         var cardCenter = selectedCard.TranslatePoint(new Point(0, selectedCard.Bounds.Height / 2), scroll)!.Value.Y;
         Require(Math.Abs(cardCenter - scroll.Viewport.Height / 2) < 3, "Selected card was not centered in the list viewport.");
+        vm.Session.Reset(new SlicerProject { Source = new("test.png", 100, 100), CanvasWidth = 100, CanvasHeight = 100,
+            Slices = Enumerable.Range(0, 4).Select(i => Slice.Create($"Direction {i}", new(0, 0, 40, 40), i % 2 * 50, i / 2 * 50) with { Rotation = i * 90 }).ToArray() });
+        vm.ShowDirectionMarkers = true;
+        Require(vm.Project.Export.DirectionMarkers && window.FindControl<CheckBox>("DirectionMarkerCheckBox")!.IsChecked == true, "Marker checkbox did not update project.");
+        vm.Session.Undo(); Require(!vm.ShowDirectionMarkers, "Marker toggle undo did not synchronize checkbox.");
+        vm.Session.Redo(); Require(vm.ShowDirectionMarkers, "Marker toggle redo did not synchronize checkbox.");
+        Dispatcher.UIThread.RunJobs();
+        using (var markers = window.CaptureRenderedFrame()) markers!.Save(Path.Combine(output, "direction-markers.png"), PngBitmapEncoderOptions.Default);
     }
     private static void TestCanvasGestures()
     {
