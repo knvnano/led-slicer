@@ -15,6 +15,7 @@
     </Style>
     <Style Selector="ToggleButton.drawTool:pointerover"><Setter Property="BorderBrush" Value="#85E6C4" /></Style>
     <Style Selector="ToggleButton.drawTool:checked"><Setter Property="Background" Value="#85E6C4" /><Setter Property="Foreground" Value="#10251D" /><Setter Property="BorderBrush" Value="#85E6C4" /></Style>
+    <Style Selector="ToggleButton.drawTool:disabled"><Setter Property="Opacity" Value="0.4" /></Style>
     <Style Selector="ToggleButton.drawTool:focus-visible /template/ Border#DrawToolChrome"><Setter Property="BorderBrush" Value="#FFFFFF" /></Style>
     <Style Selector="Button.addLayer">
       <Setter Property="Background" Value="#85E6C4" />
@@ -88,7 +89,11 @@
             <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
               <StackPanel Spacing="9" Classes="compactInspector">
                 <Border x:Name="PlaybackPanel" Classes="card" Padding="10"><StackPanel Spacing="7">
-                  <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Воспроизведение" FontSize="12" FontWeight="SemiBold" /><TextBlock Grid.Column="1" Text="Оба холста" Classes="muted" FontSize="10" /></Grid>
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"><TextBlock Text="Воспроизведение" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" /><TextBlock Grid.Column="1" Text="Оба холста" Classes="muted" FontSize="10" VerticalAlignment="Center" />
+                    <ToggleButton x:Name="LoopPlaybackButton" Grid.Column="2" Classes="drawTool" IsChecked="{Binding LoopPlayback}" IsEnabled="{Binding CanPlayback}" ToolTip.Tip="Повторять видео по кругу" AutomationProperties.Name="Циклическое воспроизведение">
+                      <TextBlock Text="↻" FontSize="20" Foreground="{Binding $parent[ToggleButton].Foreground}" />
+                    </ToggleButton>
+                  </Grid>
                   <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
                     <Button x:Name="PlayButton" Content="▶" Command="{Binding PlayCommand}" Classes="transport primary" ToolTip.Tip="Воспроизвести на обоих холстах" AutomationProperties.Name="Воспроизвести" />
                     <Button x:Name="PauseButton" Grid.Column="1" Content="Ⅱ" Command="{Binding PauseCommand}" Classes="transport" ToolTip.Tip="Пауза — сохранить текущий кадр" AutomationProperties.Name="Пауза" />

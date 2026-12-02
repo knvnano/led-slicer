@@ -20,4 +20,5 @@ public interface IPlaybackService : IDisposable
     void Pause();
     Task SeekAsync(double seconds);
     void SetScrubbing(bool active) { }
+    void SetLooping(bool active) { }
 }

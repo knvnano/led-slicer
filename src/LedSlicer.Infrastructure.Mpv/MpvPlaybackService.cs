@@ -15,7 +15,8 @@ public sealed class MpvPlaybackService : IPlaybackService
     private readonly AutoResetEvent _wake = new(false);
     private readonly Thread _worker;
     private PlaybackState _state = new(0, null, 0, false);
-    private bool _disposed, _scrubbing;
+    private bool _disposed, _scrubbing, _looping;
+    public void SetLooping(bool active) { lock (_gate) { if (_disposed) return; _looping = active; } _wake.Set(); }
     private long _seekRevision;
     private double _target;
     private long _seekTicks;
@@ -96,17 +97,17 @@ public sealed class MpvPlaybackService : IPlaybackService
             using var renderer = new MpvFrameRenderer(handle, initial.Generation, size.Width, size.Height, DeliverAsync, _log);
             MpvNative.Command(handle, "loadfile", source.Path);
             _log.Write("INFO", $"libmpv: постоянный декодер, hwdec=auto-copy, предпросмотр {size.Width}×{size.Height}; без создания прокси-файла.");
-            long sentRevision = 0; bool exactPending = false, loaded = false; bool? paused = true;
+            long sentRevision = 0; bool exactPending = false, loaded = false; bool? paused = true, appliedLoop = null;
             var lastSeek = Stopwatch.StartNew(); var lastState = Stopwatch.StartNew();
             string? decoder = null;
             while (true)
             {
                 renderer.ThrowIfFailed();
-                PlaybackState current; long revision, ticks; double target; bool scrubbing;
+                PlaybackState current; long revision, ticks; double target; bool scrubbing, looping;
                 lock (_gate)
                 {
                     if (_disposed || _state.Generation != initial.Generation) return;
-                    current = _state; revision = _seekRevision; target = _target; ticks = _seekTicks; scrubbing = _scrubbing;
+                    current = _state; revision = _seekRevision; target = _target; ticks = _seekTicks; scrubbing = _scrubbing; looping = _looping;
                 }
                 for (var i = 0; i < 64; i++)
                 {
@@ -117,6 +118,7 @@ public sealed class MpvPlaybackService : IPlaybackService
                     if (ev.Id == 7 && !loaded) throw new InvalidOperationException("libmpv не смог открыть видео.");
                 }
                 if (!loaded) { _wake.WaitOne(5); continue; }
+                if (appliedLoop != looping) { MpvNative.Check(MpvNative.mpv_set_property_string(handle, "loop-file", looping ? "inf" : "no")); appliedLoop = looping; }
                 var quiet = ticks == 0 || Stopwatch.GetElapsedTime(ticks).TotalMilliseconds >= 150;
                 var pending = revision != sentRevision;
                 var shouldPause = !current.IsPlaying || scrubbing || pending || exactPending;
@@ -140,7 +142,7 @@ public sealed class MpvPlaybackService : IPlaybackService
                     lock (_gate)
                     {
                         if (_state.Generation == initial.Generation && _seekRevision == sentRevision)
-                            _state = _state with { Position = Math.Clamp(position, 0, _state.LastFramePosition), IsPlaying = _state.IsPlaying && !ended };
+                            _state = _state with { Position = Math.Clamp(position, 0, _state.LastFramePosition), IsPlaying = _state.IsPlaying && (!ended || looping) };
                     }
                     StateChanged?.Invoke(State); lastState.Restart();
                     var actualDecoder = MpvNative.Get(handle, "hwdec-current");

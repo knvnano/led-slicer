@@ -9,12 +9,27 @@ namespace LedSlicer.Desktop;
 public partial class MainWindow : Window
 {
     private readonly MainWindowViewModel _viewModel;
+    private bool _spaceDown;
     public MainWindow() : this(App.ResolveViewModel()) { }
     public MainWindow(MainWindowViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
+        AddHandler(KeyDownEvent, async (_, e) =>
+        {
+            if (e.Key != Key.Space || e.KeyModifiers != KeyModifiers.None) return;
+            var focused = FocusManager?.GetFocusedElement() as Avalonia.Visual;
+            if (focused is not null && Avalonia.VisualTree.VisualExtensions.GetSelfAndVisualAncestors(focused).Any(x => x is TextBox or NumericUpDown)) return;
+            if (!viewModel.CanPlayback) return;
+            e.Handled = true;
+            if (_spaceDown) return;
+            _spaceDown = true;
+            try { await viewModel.TogglePlaybackAsync(); }
+            catch (Exception ex) { viewModel.ReportError(ex); }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        AddHandler(KeyUpEvent, (_, e) => { if (e.Key == Key.Space) { _spaceDown = false; } }, Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
+        Deactivated += (_, _) => _spaceDown = false;
         PlaybackLocator.AddHandler(PointerPressedEvent, (_, _) => viewModel.SetPlaybackScrubbing(true), Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
         PlaybackLocator.AddHandler(PointerReleasedEvent, (_, _) => viewModel.SetPlaybackScrubbing(false), Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
         PlaybackLocator.PointerCaptureLost += (_, _) => viewModel.SetPlaybackScrubbing(false);

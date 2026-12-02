@@ -12,6 +12,14 @@ namespace LedSlicer.Desktop;
 public partial class MainWindowViewModel
 {
     [ObservableProperty] private bool _isPlaying;
+    [ObservableProperty] private bool _loopPlayback;
+    partial void OnLoopPlaybackChanged(bool value) => playback.SetLooping(value);
+    public Task TogglePlaybackAsync()
+    {
+        if (!CanPlayback) return Task.CompletedTask;
+        if (playback.State.IsPlaying) { playback.Pause(); return Task.CompletedTask; }
+        return playback.PlayAsync();
+    }
     [ObservableProperty] private double _playbackPosition;
     [ObservableProperty] private double _duration;
     [ObservableProperty] private double _lastFramePosition;
