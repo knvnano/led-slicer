@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:i18n="using:LedSlicer.Desktop.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:LedSlicer.Desktop.Controls" x:Class="LedSlicer.Desktop.Controls.SliceCard">
   <UserControl.Styles>
     <Style Selector="Border.layer"><Setter Property="Background" Value="#191E27" /><Setter Property="BorderBrush" Value="#303949" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="8" /><Setter Property="Padding" Value="10,7,10,10" /></Style>
@@ -26,28 +26,28 @@
   <Border x:Name="Frame" Classes="layer" Classes.selected="{Binding IsSelected}">
     <StackPanel Spacing="7">
       <Grid ColumnDefinitions="14,*,38,24,24,24" ColumnSpacing="3" MinHeight="24">
-        <TextBlock Text="⠿" Foreground="#718097" VerticalAlignment="Center" Cursor="SizeAll" ToolTip.Tip="Перетащить слой" />
+        <TextBlock Text="⠿" Foreground="#718097" VerticalAlignment="Center" Cursor="SizeAll" ToolTip.Tip="{i18n:Loc Text0132}" />
         <TextBox Grid.Column="1" Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Padding="3,2" Height="24" MinHeight="24" BorderThickness="0" Background="Transparent" LostFocus="NameFinished" KeyDown="NameKeyDown" IsEnabled="{Binding !Locked}" />
-        <Button x:Name="RotateButton" Grid.Column="2" Content="{Binding RotationLabel}" Command="{Binding RotateCommand}" Classes="mini" Width="38" FontSize="11" Foreground="#85E6C4" ToolTip.Tip="Повернуть на 90° по часовой стрелке" AutomationProperties.Name="Повернуть фрагмент" IsEnabled="{Binding !Locked}" />
-        <Button Grid.Column="3" Content="{Binding LockIcon}" Command="{Binding ToggleLockCommand}" Classes="mini" ToolTip.Tip="Заблокировать / разблокировать" />
-        <Button Grid.Column="4" Content="⧉" Command="{Binding DuplicateCommand}" Classes="mini" ToolTip.Tip="Дублировать слой" />
-        <Button Grid.Column="5" Content="×" Command="{Binding DeleteCommand}" Classes="mini" ToolTip.Tip="Удалить слой" IsEnabled="{Binding !Locked}" />
+        <Button x:Name="RotateButton" Grid.Column="2" Content="{Binding RotationLabel}" Command="{Binding RotateCommand}" Classes="mini" Width="38" FontSize="11" Foreground="#85E6C4" ToolTip.Tip="{i18n:Loc Text0133}" AutomationProperties.Name="{i18n:Loc Text0134}" IsEnabled="{Binding !Locked}" />
+        <Button Grid.Column="3" Content="{Binding LockIcon}" Command="{Binding ToggleLockCommand}" Classes="mini" ToolTip.Tip="{i18n:Loc Text0135}" />
+        <Button Grid.Column="4" Content="⧉" Command="{Binding DuplicateCommand}" Classes="mini" ToolTip.Tip="{i18n:Loc Text0136}" />
+        <Button Grid.Column="5" Content="×" Command="{Binding DeleteCommand}" Classes="mini" ToolTip.Tip="{i18n:Loc Text0137}" IsEnabled="{Binding !Locked}" />
       </Grid>
       <Grid ColumnDefinitions="16,*,*,*,*" ColumnSpacing="5">
-        <TextBlock Text="✂" Foreground="#85E6C4" FontSize="11" VerticalAlignment="Bottom" Margin="0,0,0,6" ToolTip.Tip="Область в исходнике" />
+        <TextBlock Text="✂" Foreground="#85E6C4" FontSize="11" VerticalAlignment="Bottom" Margin="0,0,0,6" ToolTip.Tip="{i18n:Loc Text0138}" />
         <StackPanel Grid.Column="1"><TextBlock Text="X" Classes="field" /><local:CompactNumberBox Value="{Binding SourceX}" Minimum="0" Maximum="32768" Committed="NumberFinished" IsEnabled="{Binding !Locked}" /></StackPanel>
         <StackPanel Grid.Column="2"><TextBlock Text="Y" Classes="field" /><local:CompactNumberBox Value="{Binding SourceY}" Minimum="0" Maximum="32768" Committed="NumberFinished" IsEnabled="{Binding !Locked}" /></StackPanel>
         <StackPanel Grid.Column="3"><TextBlock Text="W" Classes="field" /><local:CompactNumberBox Value="{Binding SourceWidth}" Minimum="1" Maximum="32768" Committed="NumberFinished" IsEnabled="{Binding !Locked}" /></StackPanel>
         <StackPanel Grid.Column="4"><TextBlock Text="H" Classes="field" /><local:CompactNumberBox Value="{Binding SourceHeight}" Minimum="1" Maximum="32768" Committed="NumberFinished" IsEnabled="{Binding !Locked}" /></StackPanel>
       </Grid>
       <Grid ColumnDefinitions="16,*,*,*,*" ColumnSpacing="5">
-        <TextBlock Text="↗" Foreground="#82B4FF" FontSize="11" VerticalAlignment="Bottom" Margin="0,0,0,6" ToolTip.Tip="Размещение на выходном холсте" />
+        <TextBlock Text="↗" Foreground="#82B4FF" FontSize="11" VerticalAlignment="Bottom" Margin="0,0,0,6" ToolTip.Tip="{i18n:Loc Text0139}" />
         <StackPanel Grid.Column="1"><TextBlock Text="X" Classes="field" /><local:CompactNumberBox Value="{Binding DestinationX}" Minimum="-32768" Maximum="32768" Committed="NumberFinished" IsEnabled="{Binding !Locked}" /></StackPanel>
         <StackPanel Grid.Column="2"><TextBlock Text="Y" Classes="field" /><local:CompactNumberBox Value="{Binding DestinationY}" Minimum="-32768" Maximum="32768" Committed="NumberFinished" IsEnabled="{Binding !Locked}" /></StackPanel>
         <StackPanel Grid.Column="3"><TextBlock Text="W" Classes="field" /><local:CompactNumberBox Value="{Binding DestinationWidth}" Minimum="1" Maximum="32768" Committed="NumberFinished" IsEnabled="{Binding CanScale}" /></StackPanel>
         <StackPanel Grid.Column="4"><TextBlock Text="H" Classes="field" /><local:CompactNumberBox Value="{Binding DestinationHeight}" Minimum="1" Maximum="32768" Committed="NumberFinished" IsEnabled="{Binding CanScale}" /></StackPanel>
       </Grid>
-      <CheckBox Classes="scale" Content="Масштабировать" IsChecked="{Binding AllowScaling}" IsEnabled="{Binding !Locked}" FontSize="11" MinHeight="18" Padding="0" HorizontalAlignment="Left" />
+      <CheckBox Classes="scale" Content="{i18n:Loc Text0140}" IsChecked="{Binding AllowScaling}" IsEnabled="{Binding !Locked}" FontSize="11" MinHeight="18" Padding="0" HorizontalAlignment="Left" />
     </StackPanel>
   </Border>
 </UserControl>

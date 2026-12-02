@@ -33,8 +33,8 @@ public sealed class SettingsService : ISettingsService
     private static void Validate(AppSettings settings)
     {
         if (string.IsNullOrWhiteSpace(settings.FfmpegPath) || string.IsNullOrWhiteSpace(settings.FfprobePath))
-            throw new ArgumentException("Укажите путь к FFmpeg и ffprobe.");
+            throw new ArgumentException(L.T("Text0130"));
         if (settings.PreviewMaxWidth is < 320 or > 3840 || settings.SnapSize is < 1 or > 256)
-            throw new ArgumentException("Предпросмотр: 320–3840 px; шаг сетки: 1–256 px.");
+            throw new ArgumentException(L.T("Text0131"));
     }
 }

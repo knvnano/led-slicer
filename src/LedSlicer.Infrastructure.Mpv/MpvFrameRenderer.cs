@@ -47,7 +47,7 @@ internal sealed class MpvFrameRenderer : IDisposable
                     if (pending && delivery.IsCompleted && lastFrame.ElapsedMilliseconds >= 33)
                     {
                         MpvNative.Check(MpvNative.mpv_render_context_render(render, [new(3, (nint)(&fbo)), new(4, (nint)(&flip)), new(12, (nint)(&noWait)), new(0, 0)]));
-                        if (delivery.IsFaulted) log.Write("ERROR", "Не удалось показать кадр libmpv.", delivery.Exception);
+                        if (delivery.IsFaulted) log.Write("ERROR", L.T("Text0111"), delivery.Exception);
                         var position = Volatile.Read(ref _position);
                         delivery = deliver(new(generation, position, new(width, height, position, surface.Read())));
                         pending = false; lastFrame.Restart();

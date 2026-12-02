@@ -1,5 +1,5 @@
-<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:LedSlicer.Desktop.Controls"
-        x:Class="LedSlicer.Desktop.MainWindow" Title="Led Slicer" Width="1440" Height="900" MinWidth="1100" MinHeight="720">
+<Window xmlns="https://github.com/avaloniaui" xmlns:i18n="using:LedSlicer.Desktop.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:LedSlicer.Desktop.Controls"
+        x:Class="LedSlicer.Desktop.MainWindow" Title="Led Slicer" Icon="/Assets/LedSlicer.ico" Width="1440" Height="900" MinWidth="1100" MinHeight="720">
   <Window.Styles>
     <Style Selector="ToggleButton.drawTool">
       <Setter Property="Width" Value="28" /><Setter Property="Height" Value="28" />
@@ -34,96 +34,101 @@
     <Border Background="#151A22" BorderBrush="#29313D" BorderThickness="0,0,0,1" Padding="24,0">
       <Grid ColumnDefinitions="240,*,Auto">
         <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-          <Border Background="#85E6C4" CornerRadius="8" Width="36" Height="36"><TextBlock Text="▥" Foreground="#10251D" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
-          <StackPanel><TextBlock Text="LED SLICER" FontSize="19" FontWeight="Bold" /><TextBlock Text="MEDIA MAPPING STUDIO" FontSize="10" Foreground="#94A1B5" LetterSpacing="2" /></StackPanel>
+          <Image Source="/Assets/LedSlicer.png" Width="42" Height="42" />
+          <StackPanel><TextBlock Text="LED SLICER" FontSize="19" FontWeight="Bold" />
+            <StackPanel Orientation="Horizontal" Spacing="5" ToolTip.Tip="{i18n:Loc Language}">
+              <ToggleButton x:Name="RussianLanguageButton" Content="RU" IsChecked="{Binding IsRussian, Mode=OneWay}" Command="{Binding RussianCommand}" FontSize="10" Padding="6,1" MinHeight="19" />
+              <ToggleButton x:Name="EnglishLanguageButton" Content="ENG" IsChecked="{Binding IsEnglish, Mode=OneWay}" Command="{Binding EnglishCommand}" FontSize="10" Padding="6,1" MinHeight="19" />
+            </StackPanel>
+          </StackPanel>
         </StackPanel>
-        <TextBlock Grid.Column="1" Text="Контент → фрагменты → готовый кадр" Classes="muted" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="2" Text="v0.1 · Desktop" Classes="muted" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Text="{i18n:Loc Text0141}" Classes="muted" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="2" Text="v0.2.0 · Desktop" Classes="muted" VerticalAlignment="Center" />
       </Grid>
     </Border>
     <Border x:Name="ErrorBanner" Grid.Row="1" IsVisible="{Binding HasError}" Background="#38261B" Padding="24,12" BorderBrush="#8C6337" BorderThickness="0,0,0,1">
       <Grid ColumnDefinitions="*,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
         <TextBlock Text="{Binding ErrorMessage}" Foreground="#FFD49B" TextWrapping="Wrap" VerticalAlignment="Center" />
-        <Button Grid.Column="1" Content="Настроить FFmpeg" Click="GoSettings" IsVisible="{Binding ErrorNeedsSettings}" Padding="10,5" />
-        <Button Grid.Column="2" Content="×" Command="{Binding DismissErrorCommand}" Padding="8,2" ToolTip.Tip="Закрыть сообщение" />
+        <Button Grid.Column="1" Content="{i18n:Loc Text0142}" Click="GoSettings" IsVisible="{Binding ErrorNeedsSettings}" Padding="10,5" />
+        <Button Grid.Column="2" Content="×" Command="{Binding DismissErrorCommand}" Padding="8,2" ToolTip.Tip="{i18n:Loc Text0143}" />
         <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding FfmpegInstallInstructions}" IsVisible="{Binding EngineMissing}" Foreground="#FFD49B" TextWrapping="Wrap" />
         <WrapPanel Grid.Row="2" Grid.ColumnSpan="3" IsVisible="{Binding EngineMissing}">
-          <Button Content="Скачать FFmpeg ↗" Click="DownloadFfmpeg" Margin="0,0,10,0" Padding="10,5" ToolTip.Tip="https://ffmpeg.org/download.html" />
-          <Button Content="Открыть папку для файлов" Tag="install" Click="OpenFfmpegDirectory" Margin="0,0,10,0" Padding="10,5" />
-          <Button Content="Проверить FFmpeg" Command="{Binding CheckToolsCommand}" Padding="10,5" />
+          <Button Content="{i18n:Loc Text0144}" Click="DownloadFfmpeg" Margin="0,0,10,0" Padding="10,5" ToolTip.Tip="https://ffmpeg.org/download.html" />
+          <Button Content="{i18n:Loc Text0145}" Tag="install" Click="OpenFfmpegDirectory" Margin="0,0,10,0" Padding="10,5" />
+          <Button Content="{i18n:Loc Text0146}" Command="{Binding CheckToolsCommand}" Padding="10,5" />
         </WrapPanel>
       </Grid>
     </Border>
     <TabControl x:Name="Navigation" Grid.Row="2" TabStripPlacement="Left" Padding="24" Background="#101318">
-      <TabItem Header="▧   Редактор">
+      <TabItem Header="{i18n:Loc Text0147}">
         <Grid RowDefinitions="Auto,Auto,*" RowSpacing="14" IsEnabled="{Binding !IsBusy}">
-          <Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Text="Рабочее пространство" Classes="heading" /><TextBlock Text="{Binding SourceInfo}" Classes="muted" Margin="0,6,0,0" /></StackPanel><Button Grid.Column="1" Content="↗ Экспорт" Click="GoExport" Classes="primary" VerticalAlignment="Center" /></Grid>
+          <Grid ColumnDefinitions="*,Auto"><StackPanel><TextBlock Text="{i18n:Loc Text0148}" Classes="heading" /><TextBlock Text="{Binding SourceInfo}" Classes="muted" Margin="0,6,0,0" /></StackPanel><Button Grid.Column="1" Content="{i18n:Loc Text0149}" Click="GoExport" Classes="primary" VerticalAlignment="Center" /></Grid>
           <WrapPanel Grid.Row="1" Orientation="Horizontal">
-            <Button Content="＋ Открыть медиа" Click="OpenMedia" Margin="0,0,8,8" />
-            <Button Content="Открыть проект" Click="OpenProject" Margin="0,0,8,8" />
-            <Button Content="Сохранить проект" Click="SaveProject" Margin="0,0,8,8" />
-            <Button Content="Найти исходник" Click="RelinkSource" Margin="0,0,8,8" />
-            <Button Content="↶" Command="{Binding UndoCommand}" ToolTip.Tip="Отменить · Ctrl+Z" Margin="0,0,8,8" />
-            <Button Content="↷" Command="{Binding RedoCommand}" ToolTip.Tip="Повторить · Ctrl+Y" Margin="0,0,8,8" />
-            <Button Content="Вписать виды" Click="FitViews" Margin="0,0,8,8" />
-            <CheckBox x:Name="DirectionMarkerCheckBox" Content="Стрелка-маркер" IsChecked="{Binding ShowDirectionMarkers}" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,8" ToolTip.Tip="Наложить стрелку направления на каждую часть в предпросмотре и итоговом файле" />
+            <Button Content="{i18n:Loc Text0150}" Click="OpenMedia" Margin="0,0,8,8" />
+            <Button Content="{i18n:Loc Text0011}" Click="OpenProject" Margin="0,0,8,8" />
+            <Button Content="{i18n:Loc Text0009}" Click="SaveProject" Margin="0,0,8,8" />
+            <Button Content="{i18n:Loc Text0151}" Click="RelinkSource" Margin="0,0,8,8" />
+            <Button Content="↶" Command="{Binding UndoCommand}" ToolTip.Tip="{i18n:Loc Text0152}" Margin="0,0,8,8" />
+            <Button Content="↷" Command="{Binding RedoCommand}" ToolTip.Tip="{i18n:Loc Text0153}" Margin="0,0,8,8" />
+            <Button Content="{i18n:Loc Text0154}" Click="FitViews" Margin="0,0,8,8" />
+            <CheckBox x:Name="DirectionMarkerCheckBox" Content="{i18n:Loc Text0155}" IsChecked="{Binding ShowDirectionMarkers}" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,8" ToolTip.Tip="{i18n:Loc Text0156}" />
           </WrapPanel>
           <Grid Grid.Row="2" ColumnDefinitions="*,306" ColumnSpacing="16">
             <Grid RowDefinitions="Auto,*,Auto,*,Auto" RowSpacing="8">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="01 / ИСХОДНИК" Classes="muted" FontSize="11" LetterSpacing="2" VerticalAlignment="Center" />
-                <ToggleButton x:Name="DrawRegionButton" Grid.Column="1" Classes="drawTool" IsChecked="{Binding DrawMode}" ToolTip.Tip="Рисовать области — перетащите мышью на исходнике" AutomationProperties.Name="Рисовать области">
+                <TextBlock Text="{i18n:Loc Text0157}" Classes="muted" FontSize="11" LetterSpacing="2" VerticalAlignment="Center" />
+                <ToggleButton x:Name="DrawRegionButton" Grid.Column="1" Classes="drawTool" IsChecked="{Binding DrawMode}" ToolTip.Tip="{i18n:Loc Text0158}" AutomationProperties.Name="{i18n:Loc Text0159}">
                   <PathIcon Width="15" Height="15" Foreground="{Binding $parent[ToggleButton].Foreground}" Data="M3,17.25 L3,21 L6.75,21 L17.81,9.94 L14.06,6.19 Z M20.71,7.04 C21.1,6.65 21.1,6.02 20.71,5.63 L18.37,3.29 C17.98,2.9 17.35,2.9 16.96,3.29 L15.13,5.12 L18.88,8.87 Z" />
                 </ToggleButton>
               </Grid>
               <Border Grid.Row="1" BorderBrush="#303949" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                 <local:SliceCanvas x:Name="SourceCanvas" Project="{Binding Project}" Preview="{Binding PreviewBitmap}" SelectedId="{Binding SelectedId}" DrawMode="{Binding DrawMode}" SnapSize="{Binding Settings.Current.SnapSize}" />
               </Border>
-              <Grid Grid.Row="2" ColumnDefinitions="*,Auto"><TextBlock Text="02 / ВЫХОДНОЙ ХОЛСТ" Classes="muted" FontSize="11" LetterSpacing="2" /><TextBlock Grid.Column="1" Text="{Binding CanvasInfo}" Classes="muted" FontSize="11" /></Grid>
+              <Grid Grid.Row="2" ColumnDefinitions="*,Auto"><TextBlock Text="{i18n:Loc Text0160}" Classes="muted" FontSize="11" LetterSpacing="2" /><TextBlock Grid.Column="1" Text="{Binding CanvasInfo}" Classes="muted" FontSize="11" /></Grid>
               <Border Grid.Row="3" BorderBrush="#303949" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                 <local:SliceCanvas x:Name="OutputCanvas" Project="{Binding Project}" Preview="{Binding PreviewBitmap}" SelectedId="{Binding SelectedId}" IsOutput="True" SnapSize="{Binding Settings.Current.SnapSize}" />
               </Border>
               <StackPanel Grid.Row="4" Spacing="8">
-                <TextBlock Text="Колёсико — масштаб · средняя кнопка — перемещение вида · стрелки — 1 px · двойной щелчок — вписать" Classes="muted" FontSize="11" />
+                <TextBlock Text="{i18n:Loc Text0161}" Classes="muted" FontSize="11" />
               </StackPanel>
             </Grid>
             <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
               <StackPanel Spacing="9" Classes="compactInspector">
                 <Border x:Name="PlaybackPanel" Classes="card" Padding="10"><StackPanel Spacing="7">
-                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"><TextBlock Text="Воспроизведение" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" /><TextBlock Grid.Column="1" Text="Оба холста" Classes="muted" FontSize="10" VerticalAlignment="Center" />
-                    <ToggleButton x:Name="LoopPlaybackButton" Grid.Column="2" Classes="drawTool" IsChecked="{Binding LoopPlayback}" IsEnabled="{Binding CanPlayback}" ToolTip.Tip="Повторять видео по кругу" AutomationProperties.Name="Циклическое воспроизведение">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8"><TextBlock Text="{i18n:Loc Text0162}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" /><TextBlock Grid.Column="1" Text="{i18n:Loc Text0163}" Classes="muted" FontSize="10" VerticalAlignment="Center" />
+                    <ToggleButton x:Name="LoopPlaybackButton" Grid.Column="2" Classes="drawTool" IsChecked="{Binding LoopPlayback}" IsEnabled="{Binding CanPlayback}" ToolTip.Tip="{i18n:Loc Text0164}" AutomationProperties.Name="{i18n:Loc Text0165}">
                       <TextBlock Text="↻" FontSize="20" Foreground="{Binding $parent[ToggleButton].Foreground}" />
                     </ToggleButton>
                   </Grid>
                   <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
-                    <Button x:Name="PlayButton" Content="▶" Command="{Binding PlayCommand}" Classes="transport primary" ToolTip.Tip="Воспроизвести на обоих холстах" AutomationProperties.Name="Воспроизвести" />
-                    <Button x:Name="PauseButton" Grid.Column="1" Content="Ⅱ" Command="{Binding PauseCommand}" Classes="transport" ToolTip.Tip="Пауза — сохранить текущий кадр" AutomationProperties.Name="Пауза" />
-                    <Button x:Name="FirstFrameButton" Grid.Column="2" Content="|◀" Command="{Binding FirstFrameCommand}" Classes="transport" ToolTip.Tip="Первый кадр" AutomationProperties.Name="Первый кадр" />
-                    <Button x:Name="LastFrameButton" Grid.Column="3" Content="▶|" Command="{Binding LastFrameCommand}" Classes="transport" ToolTip.Tip="Последний кадр" AutomationProperties.Name="Последний кадр" />
+                    <Button x:Name="PlayButton" Content="▶" Command="{Binding PlayCommand}" Classes="transport primary" ToolTip.Tip="{i18n:Loc Text0166}" AutomationProperties.Name="{i18n:Loc Text0167}" />
+                    <Button x:Name="PauseButton" Grid.Column="1" Content="Ⅱ" Command="{Binding PauseCommand}" Classes="transport" ToolTip.Tip="{i18n:Loc Text0168}" AutomationProperties.Name="{i18n:Loc Text0169}" />
+                    <Button x:Name="FirstFrameButton" Grid.Column="2" Content="|◀" Command="{Binding FirstFrameCommand}" Classes="transport" ToolTip.Tip="{i18n:Loc Text0170}" AutomationProperties.Name="{i18n:Loc Text0170}" />
+                    <Button x:Name="LastFrameButton" Grid.Column="3" Content="▶|" Command="{Binding LastFrameCommand}" Classes="transport" ToolTip.Tip="{i18n:Loc Text0171}" AutomationProperties.Name="{i18n:Loc Text0171}" />
                   </Grid>
-                  <Slider x:Name="PlaybackLocator" Minimum="0" Maximum="{Binding LastFramePosition}" Value="{Binding PlaybackPosition}" IsEnabled="{Binding CanPlayback}" SmallChange="0.04" LargeChange="1" ToolTip.Tip="Позиция воспроизведения — перемотка обоих холстов" />
+                  <Slider x:Name="PlaybackLocator" Minimum="0" Maximum="{Binding LastFramePosition}" Value="{Binding PlaybackPosition}" IsEnabled="{Binding CanPlayback}" SmallChange="0.04" LargeChange="1" ToolTip.Tip="{i18n:Loc Text0172}" />
                   <TextBlock Text="{Binding TimeLabel}" Classes="muted" FontSize="10" HorizontalAlignment="Center" />
-                  <TextBlock Text="{Binding PlaybackInfo}" Classes="muted" FontSize="10" HorizontalAlignment="Center" TextWrapping="Wrap" ToolTip.Tip="Уменьшенный предпросмотр и фактически используемый декодер. Размер экспорта не меняется." />
+                  <TextBlock Text="{Binding PlaybackInfo}" Classes="muted" FontSize="10" HorizontalAlignment="Center" TextWrapping="Wrap" ToolTip.Tip="{i18n:Loc Text0173}" />
                 </StackPanel></Border>
                 <Border Classes="card" Padding="10"><StackPanel Spacing="7">
-                  <TextBlock Text="Холст" FontWeight="SemiBold" FontSize="12" />
+                  <TextBlock Text="{i18n:Loc Text0174}" FontWeight="SemiBold" FontSize="12" />
                   <Grid ColumnDefinitions="*,*" ColumnSpacing="7">
-                    <StackPanel><TextBlock Text="Ширина" Classes="muted" FontSize="10" Margin="0,0,0,3" /><local:CompactNumberBox Value="{Binding CanvasWidth}" Minimum="1" Maximum="32768" Committed="CanvasNumberFinished" /></StackPanel>
-                    <StackPanel Grid.Column="1"><TextBlock Text="Высота" Classes="muted" FontSize="10" Margin="0,0,0,3" /><local:CompactNumberBox Value="{Binding CanvasHeight}" Minimum="1" Maximum="32768" Committed="CanvasNumberFinished" /></StackPanel>
+                    <StackPanel><TextBlock Text="{i18n:Loc Text0175}" Classes="muted" FontSize="10" Margin="0,0,0,3" /><local:CompactNumberBox Value="{Binding CanvasWidth}" Minimum="1" Maximum="32768" Committed="CanvasNumberFinished" /></StackPanel>
+                    <StackPanel Grid.Column="1"><TextBlock Text="{i18n:Loc Text0176}" Classes="muted" FontSize="10" Margin="0,0,0,3" /><local:CompactNumberBox Value="{Binding CanvasHeight}" Minimum="1" Maximum="32768" Committed="CanvasNumberFinished" /></StackPanel>
                   </Grid>
-                  <Grid ColumnDefinitions="48,*" ColumnSpacing="7"><local:CompactNumberBox Value="{Binding SplitCount}" Minimum="1" Maximum="128" Increment="1" /><Button Grid.Column="1" Content="Равные части ↓" Command="{Binding EqualSplitCommand}" IsEnabled="{Binding HasSource}" HorizontalAlignment="Stretch" Padding="8,4" MinHeight="26" FontSize="11" /></Grid>
-                  <Button Content="Пресет 5616 → 2496" Command="{Binding LedPresetCommand}" HorizontalAlignment="Stretch" Padding="8,4" MinHeight="26" FontSize="11" />
+                  <Grid ColumnDefinitions="48,*" ColumnSpacing="7"><local:CompactNumberBox Value="{Binding SplitCount}" Minimum="1" Maximum="128" Increment="1" /><Button Grid.Column="1" Content="{i18n:Loc Text0177}" Command="{Binding EqualSplitCommand}" IsEnabled="{Binding HasSource}" HorizontalAlignment="Stretch" Padding="8,4" MinHeight="26" FontSize="11" /></Grid>
+                  <Button Content="{i18n:Loc Text0178}" Command="{Binding LedPresetCommand}" HorizontalAlignment="Stretch" Padding="8,4" MinHeight="26" FontSize="11" />
                 </StackPanel></Border>
-                <Grid ColumnDefinitions="*,Auto" Margin="0,0,6,0"><TextBlock Text="Слои" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
-                  <Button x:Name="AddLayerButton" Grid.Column="1" Command="{Binding AddSliceCommand}" Classes="addLayer" Padding="0" Width="48" Height="48" MinWidth="48" MinHeight="48" CornerRadius="10" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="Добавить слой после загрузки исходника" AutomationProperties.Name="Добавить слой">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,0,6,0"><TextBlock Text="{i18n:Loc Text0179}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <Button x:Name="AddLayerButton" Grid.Column="1" Command="{Binding AddSliceCommand}" Classes="addLayer" Padding="0" Width="48" Height="48" MinWidth="48" MinHeight="48" CornerRadius="10" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" ToolTip.Tip="{i18n:Loc Text0180}" AutomationProperties.Name="{i18n:Loc Text0181}">
                     <Grid Width="20" Height="20">
                       <Border Width="20" Height="2" Background="#10251D" CornerRadius="1" VerticalAlignment="Center" />
                       <Border Width="2" Height="20" Background="#10251D" CornerRadius="1" HorizontalAlignment="Center" />
                     </Grid>
                   </Button>
                 </Grid>
-                <Border IsVisible="{Binding !HasSource}" Background="#191E27" CornerRadius="6" Padding="12"><TextBlock Text="Откройте фото или видео, чтобы добавить слои." Classes="muted" FontSize="12" /></Border>
-                <TextBlock Text="Перетащите карточку за ⠿ · колесо: 4 px · Shift: 8 · Ctrl: 1" Classes="muted" FontSize="10" />
+                <Border IsVisible="{Binding !HasSource}" Background="#191E27" CornerRadius="6" Padding="12"><TextBlock Text="{i18n:Loc Text0182}" Classes="muted" FontSize="12" /></Border>
+                <TextBlock Text="{i18n:Loc Text0183}" Classes="muted" FontSize="10" />
                 <local:LayerList x:Name="LayersList" ItemsSource="{Binding Layers}" />
                 <TextBlock Text="{Binding ValidationText}" Foreground="#FFC783" TextWrapping="Wrap" FontSize="11" />
               </StackPanel>
@@ -131,21 +136,21 @@
           </Grid>
         </Grid>
       </TabItem>
-      <TabItem Header="↗   Экспорт"><ScrollViewer><StackPanel Spacing="20" MaxWidth="900" HorizontalAlignment="Stretch">
-        <StackPanel><TextBlock Text="Экспорт раскладки" Classes="heading" /><TextBlock Text="Готовый кадр для вашего LED-экрана" Classes="muted" Margin="0,8,0,0" /></StackPanel>
-        <Border Classes="card"><StackPanel Spacing="14"><TextBlock Text="Формат результата" FontSize="18" FontWeight="SemiBold" /><ComboBox ItemsSource="{Binding Profiles}" SelectedIndex="{Binding ProfileIndex}" HorizontalAlignment="Stretch" /><TextBlock Text="PNG и FFV1 сохраняют RGB-пиксели при масштабе 1:1. Прозрачность накладывается на чёрный фон. JPEG и H.264 используют сжатие с потерями. Для MP4 ширина и высота должны быть чётными." Classes="muted" /><TextBlock Text="{Binding CanvasInfo}" FontSize="18" />
-          <Grid ColumnDefinitions="*,*" ColumnSpacing="16"><StackPanel Spacing="6"><TextBlock Text="H.264 · CRF (меньше — лучше)" Classes="muted" /><NumericUpDown Value="{Binding Quality}" Minimum="0" Maximum="51" FormatString="0" /></StackPanel><StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="FPS · 0 = сохранить исходный" Classes="muted" /><NumericUpDown Value="{Binding OutputFps}" Minimum="0" Maximum="240" Increment="1" FormatString="0.###" /></StackPanel></Grid>
-          <TextBlock Text="Звук видео" Classes="muted" /><ComboBox ItemsSource="{Binding AudioModes}" SelectedIndex="{Binding AudioIndex}" HorizontalAlignment="Stretch" />
+      <TabItem Header="{i18n:Loc Text0184}"><ScrollViewer><StackPanel Spacing="20" MaxWidth="900" HorizontalAlignment="Stretch">
+        <StackPanel><TextBlock Text="{i18n:Loc Text0008}" Classes="heading" /><TextBlock Text="{i18n:Loc Text0185}" Classes="muted" Margin="0,8,0,0" /></StackPanel>
+        <Border Classes="card"><StackPanel Spacing="14"><TextBlock Text="{i18n:Loc Text0186}" FontSize="18" FontWeight="SemiBold" /><ComboBox ItemsSource="{Binding Profiles}" SelectedIndex="{Binding ProfileIndex}" HorizontalAlignment="Stretch" /><TextBlock Text="{i18n:Loc Text0187}" Classes="muted" /><TextBlock Text="{Binding CanvasInfo}" FontSize="18" />
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="16"><StackPanel Spacing="6"><TextBlock Text="{i18n:Loc Text0188}" Classes="muted" /><NumericUpDown Value="{Binding Quality}" Minimum="0" Maximum="51" FormatString="0" /></StackPanel><StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="{i18n:Loc Text0189}" Classes="muted" /><NumericUpDown Value="{Binding OutputFps}" Minimum="0" Maximum="240" Increment="1" FormatString="0.###" /></StackPanel></Grid>
+          <TextBlock Text="{i18n:Loc Text0190}" Classes="muted" /><ComboBox ItemsSource="{Binding AudioModes}" SelectedIndex="{Binding AudioIndex}" HorizontalAlignment="Stretch" />
         </StackPanel></Border>
-        <Border x:Name="ExportProgressPanel" Classes="card"><StackPanel Spacing="14"><TextBlock Text="Проверка проекта" FontSize="18" /><TextBlock Text="{Binding ValidationText}" Foreground="#FFC783" TextWrapping="Wrap" /><Button Content="Выбрать файл и конвертировать" Click="ExportFile" Classes="primary" HorizontalAlignment="Left" />
-          <CheckBox Content="Открыть папку экспорта после завершения" IsChecked="{Binding OpenExportFolder}" FontSize="12" />
+        <Border x:Name="ExportProgressPanel" Classes="card"><StackPanel Spacing="14"><TextBlock Text="{i18n:Loc Text0191}" FontSize="18" /><TextBlock Text="{Binding ValidationText}" Foreground="#FFC783" TextWrapping="Wrap" /><Button Content="{i18n:Loc Text0192}" Click="ExportFile" Classes="primary" HorizontalAlignment="Left" />
+          <CheckBox Content="{i18n:Loc Text0193}" IsChecked="{Binding OpenExportFolder}" FontSize="12" />
           <ProgressBar Value="{Binding ExportPercent}" Minimum="0" Maximum="100" Height="8" /><TextBlock Text="{Binding ExportStatus}" TextWrapping="Wrap" />
           <StackPanel Spacing="10" IsVisible="{Binding HasLoadHistory}">
             <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
               <Border Background="#121821" CornerRadius="8" Padding="12"><StackPanel Spacing="8">
                 <Grid ColumnDefinitions="*,Auto"><TextBlock Text="CPU" FontSize="12" FontWeight="SemiBold" /><TextBlock Grid.Column="1" Text="{Binding CpuLoadLabel}" Foreground="#85E6C4" FontSize="18" FontWeight="SemiBold" /></Grid>
                 <local:LoadChart Samples="{Binding CpuHistory}" LineColor="#85E6C4" />
-                <TextBlock Text="Общая загрузка процессора" Classes="muted" FontSize="10" />
+                <TextBlock Text="{i18n:Loc Text0194}" Classes="muted" FontSize="10" />
               </StackPanel></Border>
               <Border Grid.Column="1" Background="#121821" CornerRadius="8" Padding="12"><StackPanel Spacing="8">
                 <Grid ColumnDefinitions="*,Auto"><TextBlock Text="GPU" FontSize="12" FontWeight="SemiBold" /><TextBlock Grid.Column="1" Text="{Binding GpuLoadLabel}" Foreground="#82B4FF" FontSize="18" FontWeight="SemiBold" /></Grid>
@@ -155,17 +160,25 @@
             </Grid>
             <TextBlock Text="{Binding LoadSamplingStatus}" Classes="muted" FontSize="10" />
           </StackPanel>
-          <Button Content="Отменить экспорт" Command="{Binding CancelExportCommand}" IsEnabled="{Binding IsExporting}" HorizontalAlignment="Left" /></StackPanel></Border>
+          <Button Content="{i18n:Loc Text0195}" Command="{Binding CancelExportCommand}" IsEnabled="{Binding IsExporting}" HorizontalAlignment="Left" /></StackPanel></Border>
       </StackPanel></ScrollViewer></TabItem>
-      <TabItem Header="⚙   Настройки"><ScrollViewer><StackPanel Spacing="20" MaxWidth="900" HorizontalAlignment="Stretch">
-        <TextBlock Text="Настройки студии" Classes="heading" />
-        <Border Classes="card"><StackPanel Spacing="12"><TextBlock Text="Движок обработки" FontSize="18" FontWeight="SemiBold" /><TextBlock Text="Путь к FFmpeg" Classes="muted" /><Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBox Text="{Binding FfmpegPath}" /><Button Grid.Column="1" Content="Обзор…" Tag="ffmpeg" Click="PickTool" /></Grid><TextBlock Text="Путь к ffprobe" Classes="muted" /><Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBox Text="{Binding FfprobePath}" /><Button Grid.Column="1" Content="Обзор…" Tag="ffprobe" Click="PickTool" /></Grid><TextBlock Text="Укажите исполняемые файлы или их имена, если FFmpeg доступен в PATH. Сначала сохраните настройки, затем проверьте движок." Classes="muted" /></StackPanel></Border>
-        <Border Classes="card"><StackPanel Spacing="12"><TextBlock Text="Редактор и предпросмотр" FontSize="18" FontWeight="SemiBold" /><TextBlock Text="Максимальная ширина предпросмотра (экспорт не меняется)" Classes="muted" /><NumericUpDown Value="{Binding PreviewWidth}" Minimum="320" Maximum="3840" FormatString="0" /><TextBlock Text="Шаг сетки, пикселей" Classes="muted" /><NumericUpDown Value="{Binding SnapSize}" Minimum="1" Maximum="256" FormatString="0" /><CheckBox Content="Анимация интерфейса" IsChecked="{Binding Animations}" /></StackPanel></Border>
-        <WrapPanel><Button Content="Сохранить настройки" Command="{Binding SaveSettingsCommand}" Classes="primary" Margin="0,0,12,8" /><Button Content="Проверить FFmpeg" Command="{Binding CheckToolsCommand}" Margin="0,0,12,8" /><Button Content="Открыть директорию FFmpeg" Click="OpenFfmpegDirectory" Margin="0,0,0,8" /></WrapPanel>
+      <TabItem Header="{i18n:Loc Text0196}"><ScrollViewer><StackPanel Spacing="20" MaxWidth="900" HorizontalAlignment="Stretch">
+        <TextBlock Text="{i18n:Loc Text0197}" Classes="heading" />
+        <Border Classes="card"><StackPanel Spacing="12"><TextBlock Text="{i18n:Loc Text0198}" FontSize="18" FontWeight="SemiBold" /><TextBlock Text="{i18n:Loc Text0199}" Classes="muted" /><Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBox Text="{Binding FfmpegPath}" /><Button Grid.Column="1" Content="{i18n:Loc Text0200}" Tag="ffmpeg" Click="PickTool" /></Grid><TextBlock Text="{i18n:Loc Text0201}" Classes="muted" /><Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBox Text="{Binding FfprobePath}" /><Button Grid.Column="1" Content="{i18n:Loc Text0200}" Tag="ffprobe" Click="PickTool" /></Grid><TextBlock Text="{i18n:Loc Text0202}" Classes="muted" /></StackPanel></Border>
+        <Border Classes="card"><StackPanel Spacing="12"><TextBlock Text="{i18n:Loc Text0203}" FontSize="18" FontWeight="SemiBold" /><TextBlock Text="{i18n:Loc Text0204}" Classes="muted" /><NumericUpDown Value="{Binding PreviewWidth}" Minimum="320" Maximum="3840" FormatString="0" /><TextBlock Text="{i18n:Loc Text0205}" Classes="muted" /><NumericUpDown Value="{Binding SnapSize}" Minimum="1" Maximum="256" FormatString="0" /><CheckBox Content="{i18n:Loc Text0206}" IsChecked="{Binding Animations}" /></StackPanel></Border>
+        <WrapPanel><Button Content="{i18n:Loc Text0207}" Command="{Binding SaveSettingsCommand}" Classes="primary" Margin="0,0,12,8" /><Button Content="{i18n:Loc Text0146}" Command="{Binding CheckToolsCommand}" Margin="0,0,12,8" /><Button Content="{i18n:Loc Text0208}" Click="OpenFfmpegDirectory" Margin="0,0,0,8" /></WrapPanel>
         <TextBlock Text="{Binding SettingsStatus}" Classes="muted" /><TextBlock Text="{Binding ToolsInfo}" Classes="muted" />
       </StackPanel></ScrollViewer></TabItem>
-      <TabItem Header="≡   Журнал"><Grid RowDefinitions="Auto,Auto,*" RowSpacing="16"><StackPanel><TextBlock Text="Журнал событий" Classes="heading" /><TextBlock Text="log4net · последние 300 записей · файлы журнала с ротацией" Classes="muted" Margin="0,8,0,0" /></StackPanel><Grid Grid.Row="1" ColumnDefinitions="*,160,Auto,Auto" ColumnSpacing="10"><TextBox Text="{Binding LogSearch}" PlaceholderText="Поиск в журнале" /><ComboBox Grid.Column="1" ItemsSource="{Binding LogLevels}" SelectedIndex="{Binding LogLevelIndex}" HorizontalAlignment="Stretch" /><Button Grid.Column="2" Content="Копировать" Click="CopyLog" /><Button Grid.Column="3" Content="Сохранить…" Click="SaveLog" /></Grid><TextBox Grid.Row="2" Text="{Binding LogText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas, monospace" FontSize="12" ScrollViewer.VerticalScrollBarVisibility="Auto" /></Grid></TabItem>
-      <TabItem Header="ⓘ   О программе"><ScrollViewer><Border Classes="card"><StackPanel Spacing="16"><TextBlock Text="Led Slicer" Classes="heading" /><TextBlock Text="Студия подготовки контента для LED-экранов" FontSize="18" /><TextBlock Text="{Binding VersionInfo}" Classes="muted" /><TextBlock Text="Windows / Linux / macOS" Classes="muted" /><TextBlock Text="Точное вырезание областей и свободная компоновка на выходном холсте. Обработка медиа — FFmpeg." Classes="muted" /><TextBlock Text="{Binding ToolsInfo}" Classes="muted" /><Button Content="Проверить версию движка" Command="{Binding CheckToolsCommand}" HorizontalAlignment="Left" /><TextBlock Text="Компоненты: Avalonia — MIT; .NET и CommunityToolkit.Mvvm — MIT; log4net — Apache 2.0. FFmpeg подключается отдельно; лицензия зависит от выбранной сборки и кодеков. Уведомления о компонентах — THIRD_PARTY_NOTICES.md в поставке." Classes="muted" /></StackPanel></Border></ScrollViewer></TabItem>
+      <TabItem Header="{i18n:Loc Text0209}"><Grid RowDefinitions="Auto,Auto,*" RowSpacing="16"><StackPanel><TextBlock Text="{i18n:Loc Text0210}" Classes="heading" /><TextBlock Text="{i18n:Loc Text0211}" Classes="muted" Margin="0,8,0,0" /></StackPanel><Grid Grid.Row="1" ColumnDefinitions="*,160,Auto,Auto" ColumnSpacing="10"><TextBox Text="{Binding LogSearch}" PlaceholderText="{i18n:Loc Text0212}" /><ComboBox Grid.Column="1" ItemsSource="{Binding LogLevels}" SelectedIndex="{Binding LogLevelIndex}" HorizontalAlignment="Stretch" /><Button Grid.Column="2" Content="{i18n:Loc Text0213}" Click="CopyLog" /><Button Grid.Column="3" Content="{i18n:Loc Text0214}" Click="SaveLog" /></Grid><TextBox Grid.Row="2" Text="{Binding LogText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas, monospace" FontSize="12" ScrollViewer.VerticalScrollBarVisibility="Auto" /></Grid></TabItem>
+      <TabItem Header="{i18n:Loc Text0215}"><ScrollViewer><Border Classes="card"><StackPanel Spacing="16"><TextBlock Text="Led Slicer" Classes="heading" /><TextBlock Text="{i18n:Loc Text0216}" FontSize="18" /><TextBlock Text="{Binding VersionInfo}" Classes="muted" /><TextBlock Text="{i18n:Loc Platforms}" Classes="muted" />
+          <TextBlock Text="{i18n:Loc Developer}" FontWeight="SemiBold" />
+          <TextBlock Text="{i18n:Loc DeveloperName}" FontSize="18" />
+          <WrapPanel>
+            <Button Content="Telegram @digitalbudda" Tag="https://t.me/digitalbudda" Click="OpenExternalLink" />
+            <Button Content="www.ledbell.ru" Tag="https://www.ledbell.ru" Click="OpenExternalLink" />
+            <Button Content="www.ledbell.com" Tag="https://www.ledbell.com" Click="OpenExternalLink" />
+            <Button Content="ледбелл.рф" Tag="https://ледбелл.рф" Click="OpenExternalLink" />
+          </WrapPanel><TextBlock Text="{i18n:Loc Text0217}" Classes="muted" /><TextBlock Text="{Binding ToolsInfo}" Classes="muted" /><Button Content="{i18n:Loc Text0218}" Command="{Binding CheckToolsCommand}" HorizontalAlignment="Left" /><TextBlock Text="{i18n:Loc Text0219}" Classes="muted" /></StackPanel></Border></ScrollViewer></TabItem>
     </TabControl>
     <Border Grid.Row="3" Background="#151A22" Padding="24,8"><TextBlock x:Name="StatusText" Text="{Binding Status}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" /></Border>
     <Canvas x:Name="LayerDragOverlay" Grid.RowSpan="4" ZIndex="1000" IsHitTestVisible="False" />

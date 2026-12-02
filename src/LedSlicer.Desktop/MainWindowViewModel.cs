@@ -13,8 +13,8 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
     public ISettingsService Settings { get; } = settings;
     [ObservableProperty] private Bitmap? _previewBitmap;
     [ObservableProperty] private bool _isBusy;
-    [ObservableProperty] private string _status = "Откройте фото или видео, чтобы начать";
-    [ObservableProperty] private string _sourceInfo = "Исходник не загружен";
+    [ObservableProperty] private string _status = L.T("Text0022");
+    [ObservableProperty] private string _sourceInfo = L.T("Text0023");
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     private string _errorMessage = "";
@@ -24,7 +24,7 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
     public async Task ImportAsync(string path)
     {
         PausePlayback();
-        DismissError(); Status = "Загрузка исходника…";
+        DismissError(); Status = L.T("Text0024");
         var source = await probe.ProbeAsync(path);
         await LoadStillPreviewAsync(source);
         EngineMissing = false;
@@ -32,11 +32,11 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
             CanvasWidth = source.Width, CanvasHeight = source.Height,
             Export = new(source.IsImage ? ExportProfile.Png : ExportProfile.H264),
             Slices = [Slice.Create("A", new(0, 0, source.Width, source.Height), 0, 0)] }, true);
-        SourceInfo = $"{Path.GetFileName(path)} · {source.Width} × {source.Height} · {(source.IsImage ? "Фото" : $"{source.DurationSeconds:0.0} с")}";
-        Status = "Исходник загружен без масштабирования. Предпросмотр может быть уменьшен.";
+        SourceInfo = $"{Path.GetFileName(path)} · {source.Width} × {source.Height} · {(source.IsImage ? L.T("Text0025") : L.F("Text0026", source.DurationSeconds))}";
+        Status = L.T("Text0027");
         UpdateTimeline();
         ProfileIndex = (int)Session.Current.Export.Profile;
-        log.Write("INFO", $"Загружен исходник: {path}, {source.Width}×{source.Height}");
+        log.Write("INFO", L.F("Text0028", path, source.Width, source.Height));
     }
     public Task SaveAsync(string path) => store.SaveAsync(path, Session.Current with { Export = CurrentExportOptions });
     private async Task LoadStillPreviewAsync(LedSlicer.Domain.MediaSource source)
@@ -54,6 +54,7 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
     public void Dispose()
     {
         _disposed = true; log.Added -= LogAdded; PausePlayback(); _exportCancellation?.Cancel(); Session.Changed -= RefreshProject;
+        L.Instance.Changed -= LanguageChanged;
         playback.FrameReady -= PlaybackFrameReady; playback.StateChanged -= PlaybackStateChanged; playback.Failed -= PlaybackFailed; playback.Dispose();
         var bitmap = PreviewBitmap; PreviewBitmap = null; bitmap?.Dispose();
     }

@@ -29,7 +29,7 @@ public sealed record ExportOptions(ExportProfile Profile = ExportProfile.Png, in
 public sealed record SlicerProject
 {
     public int SchemaVersion { get; init; } = 1;
-    public string Name { get; init; } = "Новый проект";
+    public string Name { get; init; } = L.T("Text0077");
     public MediaSource? Source { get; init; }
     public int CanvasWidth { get; init; } = 1920;
     public int CanvasHeight { get; init; } = 1080;
@@ -47,22 +47,22 @@ public sealed record SlicerProject
     public string[] Validate(bool requireSource = true)
     {
         var errors = new List<string>();
-        if (SchemaVersion != 1) errors.Add("Неподдерживаемая версия проекта.");
+        if (SchemaVersion != 1) errors.Add(L.T("Text0078"));
         if (CanvasWidth is < 1 or > 32768 || CanvasHeight is < 1 or > 32768)
-            errors.Add("Сторона холста должна быть от 1 до 32768 пикселей.");
-        if ((long)CanvasWidth * CanvasHeight > 100_000_000) errors.Add("Холст превышает 100 мегапикселей.");
-        if (requireSource && Source is null) errors.Add("Откройте исходное изображение или видео.");
-        if (Slices.Length == 0) errors.Add("Добавьте хотя бы один фрагмент.");
-        if (Slices.Length > 128) errors.Add("Допускается до 128 фрагментов.");
-        if (Slices.Select(x => x.Id).Distinct().Count() != Slices.Length) errors.Add("Повторяются идентификаторы фрагментов.");
+            errors.Add(L.T("Text0079"));
+        if ((long)CanvasWidth * CanvasHeight > 100_000_000) errors.Add(L.T("Text0080"));
+        if (requireSource && Source is null) errors.Add(L.T("Text0081"));
+        if (Slices.Length == 0) errors.Add(L.T("Text0082"));
+        if (Slices.Length > 128) errors.Add(L.T("Text0083"));
+        if (Slices.Select(x => x.Id).Distinct().Count() != Slices.Length) errors.Add(L.T("Text0084"));
         foreach (var slice in Slices)
         {
             if (Source is { } source && !slice.Source.Fits(source.Width, source.Height))
-                errors.Add($"{slice.Name}: область вырезания выходит за исходник.");
-            if (!slice.Destination.Fits(CanvasWidth, CanvasHeight)) errors.Add($"{slice.Name}: фрагмент выходит за холст.");
-            if (slice.Rotation is not (0 or 90 or 180 or 270)) errors.Add($"{slice.Name}: допустимы углы 0, 90, 180, 270°.");
+                errors.Add(L.F("Text0085", slice.Name));
+            if (!slice.Destination.Fits(CanvasWidth, CanvasHeight)) errors.Add(L.F("Text0086", slice.Name));
+            if (slice.Rotation is not (0 or 90 or 180 or 270)) errors.Add(L.F("Text0087", slice.Name));
             if (!slice.AllowScaling && (slice.RotatedWidth != slice.Destination.Width || slice.RotatedHeight != slice.Destination.Height))
-                errors.Add($"{slice.Name}: масштабирование не разрешено.");
+                errors.Add(L.F("Text0088", slice.Name));
         }
         return errors.ToArray();
     }

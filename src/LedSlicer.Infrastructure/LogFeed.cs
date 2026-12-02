@@ -27,7 +27,7 @@ public sealed class LogFeed : ILogFeed, IDisposable
         var repository = LogManager.CreateRepository(_repository); repository.Threshold = Level.Debug;
         BasicConfigurator.Configure(repository, file, feed);
         _log = LogManager.GetLogger(_repository, "LedSlicer");
-        Write("INFO", "Led Slicer запущен.");
+        Write("INFO", L.T("Text0129"));
     }
     public void Write(string level, string message, Exception? exception = null)
     {

@@ -137,7 +137,7 @@ public sealed class SliceCanvas : Control
         if (_drawRect is { } drawing) context.DrawRectangle(new SolidColorBrush(Color.FromArgb(30, 133, 230, 196)), new Pen(Brushes.Aquamarine, 2), ToScreen(drawing));
         if (Preview is null)
         {
-            var text = new FormattedText("Откройте фото или видео", CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 16, Brushes.SlateGray);
+            var text = new FormattedText(L.T("Text0005"), CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 16, Brushes.SlateGray);
             context.DrawText(text, new(Math.Max(20, (Bounds.Width - text.Width) / 2), Math.Max(20, Bounds.Height / 2)));
         }
     }

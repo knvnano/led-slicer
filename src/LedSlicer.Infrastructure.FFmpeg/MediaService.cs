@@ -21,7 +21,7 @@ public sealed partial class MediaService(ISettingsService settings, ProcessRunne
     {
         settings.RefreshTools();
         path = Path.GetFullPath(path);
-        if (!File.Exists(path)) throw new FileNotFoundException("Исходный файл не найден.", path);
+        if (!File.Exists(path)) throw new FileNotFoundException(L.T("Text0101"), path);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
         var json = await runner.RunAsync(settings.Current.FfprobePath,
@@ -35,15 +35,15 @@ public sealed partial class MediaService(ISettingsService settings, ProcessRunne
         var streams = root.GetProperty("streams").EnumerateArray().ToArray();
         var stream = streams.FirstOrDefault(x => Text(x, "codec_type") == "video" &&
             (!x.TryGetProperty("disposition", out var d) || !d.TryGetProperty("attached_pic", out var a) || a.GetInt32() == 0));
-        if (stream.ValueKind == JsonValueKind.Undefined) throw new InvalidDataException("В файле нет видеопотока или изображения.");
+        if (stream.ValueKind == JsonValueKind.Undefined) throw new InvalidDataException(L.T("Text0102"));
         var width = stream.GetProperty("width").GetInt32(); var height = stream.GetProperty("height").GetInt32();
         var rotation = 0;
         if (stream.TryGetProperty("side_data_list", out var side))
             foreach (var item in side.EnumerateArray())
                 if (item.TryGetProperty("rotation", out var angle)) rotation = (int)Math.Round(angle.GetDouble());
-        if (rotation % 90 != 0) throw new InvalidDataException("Для этой версии требуется поворот видео, кратный 90°.");
+        if (rotation % 90 != 0) throw new InvalidDataException(L.T("Text0103"));
         if (Math.Abs(rotation % 180) == 90) (width, height) = (height, width);
-        if (width <= 0 || height <= 0 || (long)width * height > 100_000_000) throw new InvalidDataException("Некорректный или слишком большой кадр (лимит 100 Мп).");
+        if (width <= 0 || height <= 0 || (long)width * height > 100_000_000) throw new InvalidDataException(L.T("Text0104"));
         var duration = Number(Text(stream, "duration"));
         if (duration <= 0 && stream.TryGetProperty("tags", out var tags))
         {

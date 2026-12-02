@@ -91,7 +91,7 @@ public sealed class LayerList : ItemsControl
             var index = Array.IndexOf(ordered, target.Card);
             var previous = after ? model : index > 0 ? ordered[index - 1].DataContext as SliceCardViewModel : null;
             var next = !after ? model : index + 1 < ordered.Length ? ordered[index + 1].DataContext as SliceCardViewModel : null;
-            caption.Text = previous is null ? $"Перед {next?.Name}" : next is null ? $"После {previous.Name}" : $"Между {previous.Name} и {next.Name}";
+            caption.Text = previous is null ? L.F("Text0002", next?.Name) : next is null ? L.F("Text0003", previous.Name) : L.F("Text0004", previous.Name, next.Name);
             Canvas.SetLeft(_caption, insertionPoint.X - 146); Canvas.SetTop(_caption, insertionPoint.Y - 13); _caption.IsVisible = true;
         }
         _indicator.IsVisible = true; _drop = (dragged, model.Id, after);

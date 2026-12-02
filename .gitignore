@@ -15,3 +15,5 @@ tools/
 *.mkv
 *.mov
 *.avi
+!src/LedSlicer.Desktop/Assets/*.png
+!docs/images/*.png

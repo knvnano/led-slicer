@@ -83,20 +83,20 @@ public sealed class MpvPlaybackService : IPlaybackService
     }
     private void RunSession(PlaybackState initial)
     {
-        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("В этом прототипе поверхность libmpv реализована для Windows. Для Linux/macOS нужен адаптер OpenGL; экспорт остаётся доступен.");
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(L.T("Text0114"));
         var source = initial.Source!;
         var size = PreviewSize(source.Width, source.Height, _settings.Current.PreviewMaxWidth);
         nint handle = 0;
         try
         {
             handle = MpvNative.mpv_create();
-            if (handle == 0) throw new InvalidOperationException("Не удалось создать libmpv.");
+            if (handle == 0) throw new InvalidOperationException(L.T("Text0115"));
             foreach (var (name, value) in new[] { ("config", "no"), ("vo", "libmpv"), ("hwdec", "auto-copy"), ("pause", "yes"), ("keep-open", "yes"), ("audio", "no"), ("sub", "no"), ("osd-level", "0"), ("terminal", "no"), ("cache", "yes"), ("demuxer-max-bytes", "64MiB"), ("demuxer-max-back-bytes", "16MiB") })
                 MpvNative.Check(MpvNative.mpv_set_option_string(handle, name, value));
             MpvNative.Check(MpvNative.mpv_initialize(handle));
             using var renderer = new MpvFrameRenderer(handle, initial.Generation, size.Width, size.Height, DeliverAsync, _log);
             MpvNative.Command(handle, "loadfile", source.Path);
-            _log.Write("INFO", $"libmpv: постоянный декодер, hwdec=auto-copy, предпросмотр {size.Width}×{size.Height}; без создания прокси-файла.");
+            _log.Write("INFO", L.F("Text0116", size.Width, size.Height));
             long sentRevision = 0; bool exactPending = false, loaded = false; bool? paused = true, appliedLoop = null;
             var lastSeek = Stopwatch.StartNew(); var lastState = Stopwatch.StartNew();
             string? decoder = null;
@@ -114,8 +114,8 @@ public sealed class MpvPlaybackService : IPlaybackService
                     var ev = Marshal.PtrToStructure<MpvNative.Event>(MpvNative.mpv_wait_event(handle, 0));
                     if (ev.Id == 0) break;
                     if (ev.Id == 8) loaded = true; // MPV_EVENT_FILE_LOADED
-                    if (ev.Error < 0) throw new InvalidOperationException($"libmpv: команда завершилась с ошибкой {ev.Error}.");
-                    if (ev.Id == 7 && !loaded) throw new InvalidOperationException("libmpv не смог открыть видео.");
+                    if (ev.Error < 0) throw new InvalidOperationException(L.F("Text0117", ev.Error));
+                    if (ev.Id == 7 && !loaded) throw new InvalidOperationException(L.T("Text0118"));
                 }
                 if (!loaded) { _wake.WaitOne(5); continue; }
                 if (appliedLoop != looping) { MpvNative.Check(MpvNative.mpv_set_property_string(handle, "loop-file", looping ? "inf" : "no")); appliedLoop = looping; }
@@ -151,7 +151,7 @@ public sealed class MpvPlaybackService : IPlaybackService
                         decoder = actualDecoder;
                         var label = string.IsNullOrEmpty(decoder) || decoder == "no" ? "CPU" : decoder;
                         lock (_gate) if (_state.Generation == initial.Generation) _state = _state with { PreviewInfo = $"libmpv · {size.Width}×{size.Height} · {label}" };
-                        _log.Write("INFO", $"libmpv: активный декодер — {label}.");
+                        _log.Write("INFO", L.F("Text0119", label));
                     }
                 }
                 _wake.WaitOne(5);

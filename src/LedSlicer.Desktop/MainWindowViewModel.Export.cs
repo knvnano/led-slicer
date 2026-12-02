@@ -7,14 +7,14 @@ namespace LedSlicer.Desktop;
 
 public partial class MainWindowViewModel
 {
-    public string[] Profiles { get; } = ["PNG · точное изображение", "JPEG · изображение с потерями", "MP4 / H.264 · совместимость", "MKV / FFV1 · без потерь RGB"];
-    public string[] AudioModes { get; } = ["Авто · копировать совместимый звук", "Перекодировать · AAC / FLAC", "Без звука"];
+    public string[] Profiles => [L.T("Text0044"), L.T("Text0045"), L.T("Text0046"), L.T("Text0047")];
+    public string[] AudioModes => [L.T("Text0048"), L.T("Text0049"), L.T("Text0050")];
     [ObservableProperty] private int _quality = 18;
     [ObservableProperty] private double _outputFps;
     [ObservableProperty] private int _audioIndex;
     [ObservableProperty] private int _profileIndex;
     [ObservableProperty] private double _exportPercent;
-    [ObservableProperty] private string _exportStatus = "Выберите профиль и файл назначения.";
+    [ObservableProperty] private string _exportStatus = L.T("Text0051");
     [ObservableProperty] private bool _isExporting;
     [ObservableProperty] private bool _openExportFolder = true;
     [ObservableProperty] private bool _showDirectionMarkers;
@@ -30,13 +30,13 @@ public partial class MainWindowViewModel
     {
         if (IsExporting) return;
         var snapshot = Project with { Slices = [.. Project.Slices], Export = CurrentExportOptions };
-        IsExporting = true; ExportPercent = 0; ExportStatus = "Обработка…";
-        log.Write("INFO", $"Экспорт {snapshot.Export.Profile} → {path}");
+        IsExporting = true; ExportPercent = 0; ExportStatus = L.T("Text0052");
+        log.Write("INFO", L.F("Text0053", snapshot.Export.Profile, path));
         using var cancellation = new CancellationTokenSource(); _exportCancellation = cancellation;
         using var monitoring = CancellationTokenSource.CreateLinkedTokenSource(cancellation.Token);
         var generation = ++_loadGeneration;
-        HasLoadHistory = true; CpuHistory = []; GpuHistory = []; CpuLoadLabel = GpuLoadLabel = "Измерение…";
-        GpuLoadDescription = "Ожидание данных GPU";
+        HasLoadHistory = true; CpuHistory = []; GpuHistory = []; CpuLoadLabel = GpuLoadLabel = L.T("Text0054");
+        GpuLoadDescription = L.T("Text0055");
         var monitor = MonitorLoadAsync(generation, monitoring.Token);
         try
         {
@@ -46,10 +46,10 @@ public partial class MainWindowViewModel
                 if (!ReferenceEquals(_exportCancellation, cancellation)) return;
                 ExportPercent = p.Fraction * 100;
                 var remaining = p.Fraction > 0.001 ? started.Elapsed.TotalSeconds * (1 - p.Fraction) / p.Fraction : 0;
-                ExportStatus = $"{ExportPercent:0.0}% · {p.Speed} · осталось примерно {TimeSpan.FromSeconds(Math.Clamp(remaining, 0, 31_536_000)):hh\\:mm\\:ss}";
+                ExportStatus = L.F("Text0056", ExportPercent, p.Speed, TimeSpan.FromSeconds(Math.Clamp(remaining, 0, 31_536_000)));
             }), cancellation.Token);
             ExportPercent = 100;
-            ExportStatus = $"Готово: {path}"; Status = "Экспорт завершён.";
+            ExportStatus = L.F("Text0057", path); Status = L.T("Text0058");
             log.Write("INFO", ExportStatus);
             if (OpenExportFolder && ExportFolderRequested is { } handlers)
             {
@@ -58,10 +58,10 @@ public partial class MainWindowViewModel
                     var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
                     foreach (Func<string, Task> handler in handlers.GetInvocationList()) await handler(directory);
                 }
-                catch (Exception ex) { log.Write("WARN", "Файл экспортирован, но не удалось открыть папку экспорта.", ex); }
+                catch (Exception ex) { log.Write("WARN", L.T("Text0059"), ex); }
             }
         }
-        catch (OperationCanceledException) { ExportStatus = "Экспорт отменён. Итоговый файл не создан."; log.Write("INFO", ExportStatus); }
+        catch (OperationCanceledException) { ExportStatus = L.T("Text0060"); log.Write("INFO", ExportStatus); }
         catch (Exception ex) { ExportStatus = ex.Message; ReportError(ex); }
         finally
         {
@@ -69,8 +69,8 @@ public partial class MainWindowViewModel
             await monitoring.CancelAsync(); await monitor;
             if (generation == _loadGeneration)
             {
-                if (CpuLoadLabel == "Измерение…") CpuLoadLabel = "Нет данных";
-                if (GpuLoadLabel == "Измерение…") GpuLoadLabel = "Нет данных";
+                if (CpuLoadLabel == L.T("Text0054")) CpuLoadLabel = L.T("Text0061");
+                if (GpuLoadLabel == L.T("Text0054")) GpuLoadLabel = L.T("Text0061");
             }
         }
     }

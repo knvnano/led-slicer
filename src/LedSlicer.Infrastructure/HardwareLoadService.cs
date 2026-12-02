@@ -54,7 +54,7 @@ public sealed class HardwareLoadService : IHardwareLoadService
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or OverflowException) { }
             if (OperatingSystem.IsWindows() && _query != IntPtr.Zero && _gpu != IntPtr.Zero) gpu = ReadGpu();
-            return new(DateTimeOffset.Now, cpu, gpu, gpu.HasValue ? "Самый загруженный движок GPU" : "Нет данных GPU: счётчики недоступны");
+            return new(DateTimeOffset.Now, cpu, gpu, gpu.HasValue ? L.T("Text0123") : L.T("Text0124"));
         }
         private static (ulong Total, ulong Idle)? ReadCpu()
         {

@@ -9,7 +9,7 @@ public interface IProjectStore
 }
 
 public sealed record AppSettings(string FfmpegPath = "ffmpeg", string FfprobePath = "ffprobe",
-    int PreviewMaxWidth = 1600, bool Animations = true, int SnapSize = 1);
+    int PreviewMaxWidth = 1600, bool Animations = true, int SnapSize = 1, string Language = "ru");
 public interface ISettingsService
 {
     AppSettings Current { get; }

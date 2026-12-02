@@ -18,10 +18,11 @@ public partial class MainWindowViewModel
     public bool HasSource => Project.Source is not null;
     public bool CanAddLayer => HasSource && Project.Slices.Length < 128;
     public string ValidationText => HasSource ? string.Join("\n", Project.Validate()) : "";
-    public string CanvasInfo => $"{Project.CanvasWidth} × {Project.CanvasHeight} · {Project.Slices.Length} фрагм.";
+    public string CanvasInfo => L.F("Text0029", Project.CanvasWidth, Project.CanvasHeight, Project.Slices.Length);
     public void Initialize()
     {
         InitializePlayback();
+        L.Instance.Changed += LanguageChanged;
         Session.Changed += RefreshProject; RefreshProject();
         InitializeSettings(); log.Added += LogAdded; RefreshLogs();
     }
@@ -54,10 +55,10 @@ public partial class MainWindowViewModel
             var previous = Project.Slices.FirstOrDefault(x => x.Id == slice.Id);
             if (previous is null) return false;
             if (previous.Locked && slice with { Locked = previous.Locked } != previous)
-            { Status = "Сначала разблокируйте слой."; return false; }
+            { Status = L.T("Text0030"); return false; }
             if (slice.Source.Width < 1 || slice.Source.Height < 1 || slice.Destination.Width < 1 || slice.Destination.Height < 1
                 || Project.Source is { } source && !slice.Source.Fits(source.Width, source.Height))
-            { Status = "Область вырезания должна находиться внутри исходника; размеры должны быть положительными."; return false; }
+            { Status = L.T("Text0031"); return false; }
         }
         var updates = slices.ToDictionary(x => x.Id);
         var next = Project.Slices.Select(x => updates.GetValueOrDefault(x.Id, x)).ToArray();
@@ -88,25 +89,25 @@ public partial class MainWindowViewModel
     public void CreateSlice(PixelRect rect)
     {
         if (Project.Slices.Length >= 128 || Project.Source is null) return;
-        var slice = Slice.Create($"Фрагмент {Project.Slices.Length + 1}", rect, 0, 0);
+        var slice = Slice.Create(L.F("Text0032", Project.Slices.Length + 1), rect, 0, 0);
         Session.Apply(Project with { Slices = [.. Project.Slices, slice] }); SelectSlice(slice.Id); DrawMode = false;
     }
     [RelayCommand(CanExecute = nameof(CanAddLayer))] private void AddSlice()
     {
-        if (Project.Source is not { } source) { Status = "Сначала откройте исходник."; return; }
+        if (Project.Source is not { } source) { Status = L.T("Text0033"); return; }
         CreateSlice(new(0, 0, Math.Max(1, source.Width / 3), source.Height));
     }
     [RelayCommand] private void ApplyCanvas()
     {
         if (CanvasWidth is < 1 or > 32768 || CanvasHeight is < 1 or > 32768 || (long)CanvasWidth * CanvasHeight > 100_000_000)
-        { Status = "Некорректный размер холста: до 32768 px по стороне и до 100 Мп."; return; }
+        { Status = L.T("Text0034"); return; }
         if (Project.CanvasWidth != CanvasWidth || Project.CanvasHeight != CanvasHeight)
             Session.Apply(Project with { CanvasWidth = CanvasWidth, CanvasHeight = CanvasHeight });
     }
     [RelayCommand] private void EqualSplit()
     {
         if (Project.Source is not { } source || SplitCount < 1 || SplitCount > Math.Min(128, source.Width)) return;
-        if ((long)source.Height * SplitCount > 32768) { Status = "Слишком высокая раскладка: уменьшите число частей."; return; }
+        if ((long)source.Height * SplitCount > 32768) { Status = L.T("Text0035"); return; }
         var slices = new List<Slice>(); var x = 0;
         for (var i = 0; i < SplitCount; i++)
         {
@@ -117,7 +118,7 @@ public partial class MainWindowViewModel
     }
     [RelayCommand] private void LedPreset()
     {
-        if (Project.Source is not { Width: 5616, Height: 468 }) { Status = "Пресет рассчитан на исходник 5616 × 468. Автомасштабирование отключено."; return; }
+        if (Project.Source is not { Width: 5616, Height: 468 }) { Status = L.T("Text0036"); return; }
         Session.Apply(SlicerProject.LedPreset(Project.Source) with { Export = Project.Export });
     }
     [RelayCommand] private void DeleteSlice()
@@ -128,7 +129,7 @@ public partial class MainWindowViewModel
     [RelayCommand] private void DuplicateSlice()
     {
         if (SelectedSlice is not { } slice || Project.Slices.Length >= 128) return;
-        var copy = slice with { Id = Guid.NewGuid(), Name = slice.Name + " копия", Locked = false };
+        var copy = slice with { Id = Guid.NewGuid(), Name = slice.Name + L.T("Text0037"), Locked = false };
         Session.Apply(Project with { Slices = [.. Project.Slices, copy] }); SelectSlice(copy.Id);
     }
     [RelayCommand] private void Undo() => Session.Undo();
@@ -142,33 +143,33 @@ public partial class MainWindowViewModel
             if (!File.Exists(source.Path))
             {
                 var old = PreviewBitmap; PreviewBitmap = null; old?.Dispose();
-                Session.Reset(project); UpdateTimeline(); SourceInfo = "Исходник не найден: " + source.Path;
+                Session.Reset(project); UpdateTimeline(); SourceInfo = L.T("Text0038") + source.Path;
                 ProfileIndex = (int)project.Export.Profile; Quality = project.Export.Quality;
                 OutputFps = project.Export.FramesPerSecond; AudioIndex = (int)project.Export.Audio;
-                Status = "Проект открыт. Нажмите «Найти исходник», чтобы восстановить связь.";
+                Status = L.T("Text0039");
                 return;
             }
             var actual = await probe.ProbeAsync(source.Path);
             if (actual.Width != source.Width || actual.Height != source.Height)
-                throw new InvalidDataException("Размеры исходника изменились. Откройте его как новый источник.");
+                throw new InvalidDataException(L.T("Text0040"));
             await LoadStillPreviewAsync(actual);
             SourceInfo = $"{Path.GetFileName(actual.Path)} · {actual.Width} × {actual.Height}";
             project = project with { Source = actual };
         }
         Session.Reset(project); ProfileIndex = (int)project.Export.Profile; Quality = project.Export.Quality;
         OutputFps = project.Export.FramesPerSecond; AudioIndex = (int)project.Export.Audio;
-        UpdateTimeline(); Status = "Проект загружен.";
+        UpdateTimeline(); Status = L.T("Text0041");
     }
     public async Task RelinkSourceAsync(string path)
     {
         var actual = await probe.ProbeAsync(path);
         if (Project.Source is not { } previous || actual.Width != previous.Width || actual.Height != previous.Height)
-            throw new InvalidDataException("Новый файл должен иметь те же размеры, что исходник проекта.");
+            throw new InvalidDataException(L.T("Text0042"));
         PausePlayback();
         await LoadStillPreviewAsync(actual);
         Session.Reset(Project with { Source = actual }, true); UpdateTimeline();
         SourceInfo = $"{Path.GetFileName(path)} · {actual.Width} × {actual.Height}";
-        Status = "Связь с исходником восстановлена.";
+        Status = L.T("Text0043");
     }
 }
 

@@ -62,6 +62,7 @@ internal static class Program
         Require(window.FindControl<Border>("ErrorBanner")!.IsVisible, "Error banner was not shown.");
         using (var failureImage = window.CaptureRenderedFrame()) failureImage!.Save(Path.Combine(output, "missing-engine.png"), PngBitmapEncoderOptions.Default);
         vm.DismissErrorCommand.Execute(null);
+        await TestLocalizationAsync(vm, window, output);
         using (var image = window.CaptureRenderedFrame()) { Require(image is not null, "Main window did not render."); image!.Save(Path.Combine(output, "empty-editor.png"), PngBitmapEncoderOptions.Default); }
         var sourcePath = args.ElementAtOrDefault(1);
         if (sourcePath is not null)
@@ -104,6 +105,29 @@ internal static class Program
         vm.OpenExportFolder = false;
         await vm.ExportAsync(Path.Combine(output, "folder-disabled.png"));
         Require(count == 1, "Disabled folder option still opened a directory.");
+    }
+    private static async Task TestLocalizationAsync(MainWindowViewModel vm, MainWindow window, string output)
+    {
+        var profile = vm.ProfileIndex; var audio = vm.AudioIndex;
+        vm.Status = LedSlicer.Domain.Localizer.T("Text0022");
+        vm.ProfileIndex = 3; vm.AudioIndex = 2;
+        await vm.ChangeLanguageAsync("en"); Dispatcher.UIThread.RunJobs();
+        Require(vm.IsEnglish && vm.Profiles[0].Contains("pixel-exact"), "English catalog did not update computed choices.");
+        Require(vm.ProfileIndex == 3 && vm.AudioIndex == 2, "Language switch changed export selections.");
+        Require(window.GetVisualDescendants().OfType<Button>().Any(x => Equals(x.Content, "Fit views")), "Static XAML text did not switch immediately: " + string.Join(" | ", window.GetVisualDescendants().OfType<Button>().Select(x => x.Content?.ToString())));
+        Require(vm.Status == "Open a photo or video to get started", "Existing status did not switch language.");
+        using (var frame = window.CaptureRenderedFrame()) frame!.Save(Path.Combine(output, "editor-en.png"), PngBitmapEncoderOptions.Default);
+        var navigation = window.FindControl<TabControl>("Navigation")!;
+        for (var tab = 1; tab < 5; tab++)
+        {
+            navigation.SelectedIndex = tab; Dispatcher.UIThread.RunJobs();
+            using var frame = window.CaptureRenderedFrame(); frame!.Save(Path.Combine(output, $"tab-{tab}-en.png"), PngBitmapEncoderOptions.Default);
+        }
+        Require(window.GetVisualDescendants().OfType<TextBlock>().Any(x => x.Text == "Nikolay Kozyr"), "Developer name was not translated.");
+        await vm.ChangeLanguageAsync("ru"); Dispatcher.UIThread.RunJobs();
+        Require(window.GetVisualDescendants().OfType<TextBlock>().Any(x => x.Text == "Николай Козыр"), "Developer name did not switch back.");
+        navigation.SelectedIndex = 0; vm.ProfileIndex = profile; vm.AudioIndex = audio;
+        Require(vm.IsRussian && vm.Settings.Current.Language == "ru", "Language preference was not saved.");
     }
     private static async Task TestExportLoadChartsAsync(string output, ISettingsService settings, MediaService media, ProcessRunner runner, ILogFeed log)
     {

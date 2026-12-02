@@ -65,7 +65,7 @@ public partial class MainWindow : Window
     }
     private async Task OpenExportDirectoryAsync(string path)
     {
-        if (!await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path))) throw new IOException("Не удалось открыть папку: " + path);
+        if (!await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path))) throw new IOException(L.T("Text0006") + path);
     }
     private void ViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -74,13 +74,19 @@ public partial class MainWindow : Window
     }
     private void GoExport(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Navigation.SelectedIndex = 1;
     private void GoSettings(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Navigation.SelectedIndex = 2;
+    private async void OpenExternalLink(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if ((sender as Button)?.Tag is not string address || !Uri.TryCreate(address, UriKind.Absolute, out var uri) || uri.Scheme != "https") return;
+        try { if (!await Launcher.LaunchUriAsync(uri)) throw new IOException(L.T("Text0007")); }
+        catch (Exception ex) { _viewModel.ReportError(ex); }
+    }
     private async void OpenFfmpegDirectory(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         try
         {
             var path = (sender as Button)?.Tag?.ToString() == "install" ? _viewModel.FfmpegInstallDirectory : _viewModel.GetFfmpegDirectory();
             Directory.CreateDirectory(path);
-            if (!await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path))) throw new IOException("Не удалось открыть папку: " + path);
+            if (!await Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path))) throw new IOException(L.T("Text0006") + path);
         }
         catch (Exception ex) { _viewModel.ReportError(ex); }
     }
@@ -88,7 +94,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            if (!await Launcher.LaunchUriAsync(new Uri(_viewModel.FfmpegDownloadUrl))) throw new IOException("Не удалось открыть страницу скачивания.");
+            if (!await Launcher.LaunchUriAsync(new Uri(_viewModel.FfmpegDownloadUrl))) throw new IOException(L.T("Text0007"));
         }
         catch (Exception ex) { _viewModel.ReportError(ex); }
     }
@@ -98,25 +104,25 @@ public partial class MainWindow : Window
         if (_viewModel.IsExporting) return;
         var errors = _viewModel.Project.Validate();
         if (errors.Length > 0) { _viewModel.ExportStatus = string.Join("\n", errors); return; }
-        var file = await StorageProvider.SaveFilePickerAsync(new() { Title = "Экспорт раскладки", SuggestedFileName = "led-output" + _viewModel.ExportExtension, DefaultExtension = _viewModel.ExportExtension.TrimStart('.') });
+        var file = await StorageProvider.SaveFilePickerAsync(new() { Title = L.T("Text0008"), SuggestedFileName = "led-output" + _viewModel.ExportExtension, DefaultExtension = _viewModel.ExportExtension.TrimStart('.') });
         if (file?.TryGetLocalPath() is { } path) await _viewModel.ExportAsync(path);
     }
     private void FitViews(object? sender, Avalonia.Interactivity.RoutedEventArgs e) { SourceCanvas.Fit(); OutputCanvas.Fit(); }
     private async void SaveProject(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        var file = await StorageProvider.SaveFilePickerAsync(new() { Title = "Сохранить проект", SuggestedFileName = "project.ledslicer.json", DefaultExtension = "ledslicer.json" });
-        if (file?.TryGetLocalPath() is { } path) await RunAsync(async () => { await _viewModel.SaveAsync(path); _viewModel.Session.MarkSaved(); _viewModel.Status = "Проект сохранён."; });
+        var file = await StorageProvider.SaveFilePickerAsync(new() { Title = L.T("Text0009"), SuggestedFileName = "project.ledslicer.json", DefaultExtension = "ledslicer.json" });
+        if (file?.TryGetLocalPath() is { } path) await RunAsync(async () => { await _viewModel.SaveAsync(path); _viewModel.Session.MarkSaved(); _viewModel.Status = L.T("Text0010"); });
     }
     private async void OpenProject(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (!await ConfirmDiscardAsync()) return;
-        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = "Открыть проект", FileTypeFilter = [new("Led Slicer") { Patterns = ["*.ledslicer.json", "*.json"] }] });
+        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = L.T("Text0011"), FileTypeFilter = [new("Led Slicer") { Patterns = ["*.ledslicer.json", "*.json"] }] });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await RunAsync(() => _viewModel.LoadProjectAsync(path));
     }
     private async void OpenMedia(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (!await ConfirmDiscardAsync()) return;
-        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = "Открыть фото или видео", AllowMultiple = false });
+        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = L.T("Text0012"), AllowMultiple = false });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await RunAsync(() => _viewModel.ImportAsync(path));
     }
     private async Task RunAsync(Func<Task> action)
@@ -129,7 +135,7 @@ public partial class MainWindow : Window
     }
     private async void RelinkSource(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = "Найти исходник с прежним разрешением" });
+        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = L.T("Text0013") });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await RunAsync(() => _viewModel.RelinkSourceAsync(path));
     }
     private async void OnMediaDrop(object? sender, DragEventArgs e)
@@ -143,14 +149,14 @@ public partial class MainWindow : Window
     private bool _confirmingClose;
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (_viewModel.IsBusy) { e.Cancel = true; _viewModel.Status = "Дождитесь завершения загрузки или сохранения."; return; }
+        if (_viewModel.IsBusy) { e.Cancel = true; _viewModel.Status = L.T("Text0014"); return; }
         if (_allowClose || (!_viewModel.Session.IsDirty && !_viewModel.IsExporting)) return;
         e.Cancel = true;
         if (_confirmingClose) return;
         _confirmingClose = true;
         try
         {
-            if (!await ConfirmDiscardAsync(_viewModel.IsExporting ? "Экспорт ещё выполняется. Отменить его и закрыть приложение?" : null)) return;
+            if (!await ConfirmDiscardAsync(_viewModel.IsExporting ? L.T("Text0015") : null)) return;
             _viewModel.CancelExportCommand.Execute(null);
             while (_viewModel.IsExporting) await Task.Delay(50);
             _allowClose = true; Close();
@@ -161,11 +167,11 @@ public partial class MainWindow : Window
     {
         if (message is null && !_viewModel.Session.IsDirty) return true;
         var dialog = new Window { Title = "Led Slicer", Width = 460, Height = 210, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-        var cancel = new Button { Content = "Вернуться", HorizontalAlignment = HorizontalAlignment.Right };
-        var proceed = new Button { Content = "Продолжить без сохранения", HorizontalAlignment = HorizontalAlignment.Right };
+        var cancel = new Button { Content = L.T("Text0016"), HorizontalAlignment = HorizontalAlignment.Right };
+        var proceed = new Button { Content = L.T("Text0017"), HorizontalAlignment = HorizontalAlignment.Right };
         cancel.Click += (_, _) => dialog.Close(false); proceed.Click += (_, _) => dialog.Close(true);
         dialog.Content = new StackPanel { Margin = new Avalonia.Thickness(24), Spacing = 16, Children =
-            { new TextBlock { Text = message ?? "В проекте есть несохранённые изменения. Продолжить без сохранения?", TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+            { new TextBlock { Text = message ?? L.T("Text0018"), TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, HorizontalAlignment = HorizontalAlignment.Right, Children = { cancel, proceed } } } };
         return await dialog.ShowDialog<bool>(this);
     }
@@ -175,7 +181,7 @@ public partial class MainWindow : Window
     }
     private async void PickTool(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = "Выбрать исполняемый файл FFmpeg / ffprobe" });
+        var files = await StorageProvider.OpenFilePickerAsync(new() { Title = L.T("Text0019") });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
         {
             if ((sender as Button)?.Tag?.ToString() == "ffmpeg") _viewModel.FfmpegPath = path;
@@ -184,12 +190,12 @@ public partial class MainWindow : Window
     }
     private async void CopyLog(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        try { if (Clipboard is { } clipboard) { await clipboard.SetTextAsync(_viewModel.LogText); _viewModel.Status = "Журнал скопирован."; } }
+        try { if (Clipboard is { } clipboard) { await clipboard.SetTextAsync(_viewModel.LogText); _viewModel.Status = L.T("Text0020"); } }
         catch (Exception ex) { _viewModel.ReportError(ex); }
     }
     private async void SaveLog(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        var file = await StorageProvider.SaveFilePickerAsync(new() { Title = "Сохранить журнал", SuggestedFileName = "ledslicer.log", DefaultExtension = "log" });
+        var file = await StorageProvider.SaveFilePickerAsync(new() { Title = L.T("Text0021"), SuggestedFileName = "ledslicer.log", DefaultExtension = "log" });
         if (file?.TryGetLocalPath() is { } path) await RunAsync(() => File.WriteAllTextAsync(path, _viewModel.AllLogs));
     }
 }

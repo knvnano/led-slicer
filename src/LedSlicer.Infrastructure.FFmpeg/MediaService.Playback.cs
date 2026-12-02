@@ -23,7 +23,7 @@ public sealed partial class MediaService
             "-an", "-f", "rawvideo", "-pix_fmt", "bgra", "pipe:1" }) start.ArgumentList.Add(arg);
         using var process = new Process { StartInfo = start };
         try { process.Start(); }
-        catch (Win32Exception ex) { throw new InvalidOperationException("FFmpeg не найден. Проверьте настройки.", ex); }
+        catch (Win32Exception ex) { throw new InvalidOperationException(L.T("Text0105"), ex); }
         using var registration = cancellationToken.Register(() => Stop(process));
         var errors = new StringBuilder();
         var stderr = Task.Run(async () =>
@@ -44,12 +44,12 @@ public sealed partial class MediaService
                     if (count == 0) break; offset += count;
                 }
                 if (offset == 0) break;
-                if (offset != bytes.Length) throw new InvalidDataException("FFmpeg вернул неполный кадр предпросмотра.");
+                if (offset != bytes.Length) throw new InvalidDataException(L.T("Text0106"));
                 yield return new(width, height, seconds + index++ / (double)previewFps, bytes);
             }
             await process.WaitForExitAsync(cancellationToken); await stderr;
             cancellationToken.ThrowIfCancellationRequested();
-            if (process.ExitCode != 0) throw new InvalidOperationException($"Ошибка воспроизведения: {errors}");
+            if (process.ExitCode != 0) throw new InvalidOperationException(L.F("Text0107", errors));
         }
         finally { Stop(process); await process.WaitForExitAsync(CancellationToken.None); await stderr; }
     }

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>WinExe</OutputType></PropertyGroup>
+  <PropertyGroup><OutputType>WinExe</OutputType><ApplicationIcon>Assets/LedSlicer.ico</ApplicationIcon></PropertyGroup>
+  <ItemGroup><AvaloniaResource Include="Assets/**" /></ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../LedSlicer.Infrastructure.Mpv/LedSlicer.Infrastructure.Mpv.csproj" />
     <ProjectReference Include="../LedSlicer.Infrastructure/LedSlicer.Infrastructure.csproj" />

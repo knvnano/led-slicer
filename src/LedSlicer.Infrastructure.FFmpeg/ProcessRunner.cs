@@ -11,7 +11,7 @@ public sealed class ProcessRunner(ILogFeed? log = null)
         CancellationToken cancellationToken = default, Action<string>? outputLine = null, int maxOutputBytes = 32_000_000)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        log?.Write("DEBUG", $"Запуск: {executable}");
+        log?.Write("DEBUG", L.F("Text0108", executable));
         var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardOutput = true, RedirectStandardError = true, StandardErrorEncoding = Encoding.UTF8 };
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
@@ -36,7 +36,7 @@ public sealed class ProcessRunner(ILogFeed? log = null)
                 var buffer = new byte[65536]; int count;
                 while ((count = await process.StandardOutput.BaseStream.ReadAsync(buffer, cancellationToken)) > 0)
                 {
-                    if (bytes.Length + count > maxOutputBytes) throw new InvalidDataException("Ответ FFmpeg превышает лимит предпросмотра.");
+                    if (bytes.Length + count > maxOutputBytes) throw new InvalidDataException(L.T("Text0109"));
                     bytes.Write(buffer, 0, count);
                 }
             }
@@ -45,8 +45,8 @@ public sealed class ProcessRunner(ILogFeed? log = null)
             cancellationToken.ThrowIfCancellationRequested();
             if (process.ExitCode != 0)
             {
-                log?.Write("ERROR", $"FFmpeg/ffprobe: код {process.ExitCode}\n{errors}");
-                throw new InvalidOperationException($"FFmpeg/ffprobe: код {process.ExitCode}\n{errors}");
+                log?.Write("ERROR", L.F("Text0110", process.ExitCode, errors));
+                throw new InvalidOperationException(L.F("Text0110", process.ExitCode, errors));
             }
             return bytes.ToArray();
         }

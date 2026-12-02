@@ -21,7 +21,7 @@ internal static class MpvNative
                 directory = directory.Parent;
             }
         }
-        throw new DllNotFoundException("Для предпросмотра нужен libmpv. Скачайте библиотеку с https://mpv.io/installation/ и положите libmpv-2.dll в папку tools рядом с приложением. FFmpeg используется отдельно для экспорта.");
+        throw new DllNotFoundException(L.T("Text0112"));
     }
     [StructLayout(LayoutKind.Sequential)] internal struct Param(int type, nint data) { public int Type = type; public nint Data = data; }
     [StructLayout(LayoutKind.Sequential)] internal struct Event { public int Id; public int Error; public ulong Reply; public nint Data; }
@@ -41,7 +41,7 @@ internal static class MpvNative
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern ulong mpv_render_context_update(nint context);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int mpv_render_context_render(nint context, Param[] parameters);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern void mpv_render_context_free(nint context);
-    internal static void Check(int error) { if (error < 0) throw new InvalidOperationException($"Ошибка libmpv ({error})."); }
+    internal static void Check(int error) { if (error < 0) throw new InvalidOperationException(L.F("Text0113", error)); }
     internal static string? Get(nint handle, string name)
     {
         var ptr = mpv_get_property_string(handle, name);

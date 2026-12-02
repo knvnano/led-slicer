@@ -20,16 +20,16 @@ internal sealed class WindowsGlSurface : IDisposable
             _window = CreateWindowExW(0, "STATIC", "Led Slicer offscreen preview", 0, 0, 0, 1, 1, 0, 0, 0, 0);
             _dc = GetDC(_window);
             var format = new PixelFormat { Size = (ushort)Marshal.SizeOf<PixelFormat>(), Version = 1, Flags = 0x24, ColorBits = 32, AlphaBits = 8 };
-            if (_window == 0 || _dc == 0 || !SetPixelFormat(_dc, ChoosePixelFormat(_dc, ref format), ref format)) throw new InvalidOperationException("Не удалось создать поверхность OpenGL для предпросмотра.");
+            if (_window == 0 || _dc == 0 || !SetPixelFormat(_dc, ChoosePixelFormat(_dc, ref format), ref format)) throw new InvalidOperationException(L.T("Text0120"));
             _context = wglCreateContext(_dc);
-            if (_context == 0 || !wglMakeCurrent(_dc, _context)) throw new InvalidOperationException("Не удалось активировать OpenGL.");
+            if (_context == 0 || !wglMakeCurrent(_dc, _context)) throw new InvalidOperationException(L.T("Text0121"));
             Fn<Gen>("glGenTextures")(1, out _texture);
             Fn<Bind>("glBindTexture")(0x0DE1, _texture);
             Fn<TexImage>("glTexImage2D")(0x0DE1, 0, 0x8058, width, height, 0, 0x80E1, 0x1401, 0);
             Fn<Gen>("glGenFramebuffers")(1, out _framebuffer);
             Fn<Bind>("glBindFramebuffer")(0x8D40, _framebuffer);
             Fn<Attach>("glFramebufferTexture2D")(0x8D40, 0x8CE0, 0x0DE1, _texture, 0);
-            if (Fn<Status>("glCheckFramebufferStatus")(0x8D40) != 0x8CD5) throw new InvalidOperationException("Неполный буфер OpenGL.");
+            if (Fn<Status>("glCheckFramebufferStatus")(0x8D40) != 0x8CD5) throw new InvalidOperationException(L.T("Text0122"));
         }
         catch { Dispose(); throw; }
     }
