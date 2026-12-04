@@ -1,7 +1,7 @@
 #ifndef PublishDir
   #error PublishDir must point to a complete self-contained Windows publish directory.
 #endif
-#define AppVersion "0.2.1"
+#define AppVersion "0.3.0"
 [Setup]
 AppId={{8F9C8766-6AA9-4739-8CF6-35266E720F3B}
 AppName=Led Slicer

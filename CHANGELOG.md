@@ -1,5 +1,18 @@
 # Changelog / Изменения
 
+## 0.3.0 — local build / локальная сборка — 2026-12-04
+
+- Sequential video queue using one frozen slicing/rotation/mirroring/marker layout and common export settings.
+- Multi-file import/drop, mouse ordering with an insertion line, per-file status/errors/progress, output-folder selection and automatic safe names.
+- Stop after current, resume waiting/canceled jobs, cancel immediately or retry failed/incompatible jobs; completed outputs are retained.
+- Preflight requires matching frame dimensions and video inputs; sources are checked again before each encode. Existing files are never overwritten.
+- RU/ENG live switching, total progress and one CPU/GPU monitor for the series; output folder opens once.
+- Последовательная очередь видео с общей зафиксированной схемой нарезки, поворотов, отражений и маркеров.
+- Добавление нескольких файлов и drag-and-drop, перестановка мышью, статусы/ошибки/прогресс, общая папка и безопасные имена.
+- Остановка после текущего, продолжение ожидающих/отменённых, немедленная отмена и повтор ошибок без пересчёта завершённых.
+- Проверка одинаковых размеров кадра до серии и перед каждым заданием, сохранение существующих файлов.
+- Мгновенное RU/ENG, общий прогресс и CPU/GPU-графики; папка открывается один раз.
+
 ## 0.2.1 — local build / локальная сборка — 2026-12-04
 
 - Mirror icon beside each part's angle: horizontal → vertical → normal, with active-state highlighting.

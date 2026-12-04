@@ -30,6 +30,10 @@ The hosted Windows CI skips native WGL playback with LEDSLICER_SKIP_NATIVE_PLAYB
 
 На hosted Windows CI нативное WGL-воспроизведение явно пропускается через LEDSLICER_SKIP_NATIVE_PLAYBACK=1. Локальная проверка релиза выполняется без этого флага; CI продолжает проверять интерфейс, локали и экспорт.
 
+Batch coverage includes sequential execution, snapshot/order freezing, preflight and source replacement, conflicting names, stop/resume, cancel and retry. A real FFV1 integration test compares both transformed outputs pixel by pixel. The UI runner exercises mouse ordering/insertion indication, live language changes during a run, locked queue edits, one output-folder request and all queue controls.
+
+Пакетные проверки охватывают последовательность, неизменность схемы/порядка, валидацию и замену файла во время ожидания, конфликты имён, остановку/продолжение, отмену и повтор. Интеграционный тест кодирует два FFV1-ролика и сравнивает каждый пиксель результата. UI runner проверяет перестановку мышью, линию вставки, язык во время обработки, блокировку очереди и однократное открытие папки.
+
 Release helpers use Git Credential Manager and never save tokens in the repository. Publish a Git tag only after tests and installer checks, upload installer/portable ZIP/SHA256SUMS and the applicable source archives. See docs/SOURCES.md and THIRD_PARTY_NOTICES.md for native provenance.
 
 Для GitHub используется Git Credential Manager; токены не записываются в репозиторий. Перед тегом проверьте тесты и установщик, приложите installer/ZIP/контрольные суммы и исходники компонентов.

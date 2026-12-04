@@ -18,6 +18,8 @@ Windows 10/11 x64. The installer is not code-signed. Hardware decoding depends o
 
 ## Features
 
+- Batch video export (0.3.0 source/local build): one layout, a reorderable queue, sequential rendering, stop/resume, retry and per-file progress.
+- Per-part horizontal/vertical mirroring (0.2.1+), shared by preview, output and direction markers.
 - Shared source/output preview from one persistent libmpv decoder; hardware decoding when supported.
 - Lightweight preview scaled on the GPU, up to 1920×1080; no full proxy-video render. Full source resolution is used for export.
 - Fast seeking, exact frame on release, loop playback and Space play/pause.
@@ -34,6 +36,8 @@ Windows 10/11 x64. The installer is not code-signed. Hardware decoding depends o
 2. Set source crops on the upper canvas and destinations on the lower canvas. Use the angle button in a layer card to rotate.
 3. Use Play or Space to preview both canvases. Use ↻ to repeat. Toggle Direction marker beside Fit views when orientation arrows are needed.
 4. Open Export, choose a profile and destination. The source and existing destination files are never overwritten.
+
+For a series, choose **Batch processing** in Export, add videos with the same frame dimensions as the layout source, choose an output folder and start the queue. Each video keeps its own duration, source timing and selected audio policy. See the [batch workflow](docs/USER_GUIDE.md#batch-export--пакетный-экспорт-030). The latest public release remains 0.2.0; newer features are currently available in source/local builds.
 
 Arrow markers change the exported pixels intentionally. With markers off, PNG/FFV1 at 1:1 preserve the supported 8-bit RGB content. HDR and deeper exact-color workflows require explicit preprocessing. H.264 requires even output dimensions. Preview is silent; exported audio is selectable. Maximum 128 parts, 32768 pixels per side, 100 MP per source/canvas; actual decoder/encoder limits may be lower.
 

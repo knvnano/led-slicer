@@ -5,7 +5,7 @@ param(
     [string]$MpvDirectory = ''
 )
 $ErrorActionPreference = 'Stop'
-$taskVersion = '0.2.1'
+$taskVersion = '0.3.0'
 $taskRoot = Split-Path -Parent $PSScriptRoot
 $taskStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $taskOutput = Join-Path $taskRoot "artifacts/packages/$Runtime-$taskStamp"

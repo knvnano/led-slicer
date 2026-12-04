@@ -1,5 +1,31 @@
 # User guide / Руководство
 
+## Batch export / Пакетный экспорт (0.3.0)
+
+### English
+
+1. Open a representative source or saved project and finish the slicing layout. All queued videos must have exactly the same decoded frame width and height as this source; different durations and frame rates are supported.
+2. In Export, choose **Batch processing**. Select H.264 MP4 or lossless FFV1 MKV and set quality/FPS/audio. FPS 0 retains each source's timing. Rotations, mirroring, scaling and direction markers follow the common layout.
+3. Use **Add videos…** (multiple selection) or drop files into the Export tab. Duplicate paths are ignored. Drag cards to set the order; the orange line marks insertion. Remove unwanted rows with ×.
+4. Choose the output folder and **Start queue**. Settings are frozen for this run, including the source crop coordinates and output canvas. Videos are encoded one at a time. Each keeps its own duration and chosen audio policy; preview is not switched to every job.
+5. **Stop after current** finishes the current file and leaves later files waiting. **Start queue** resumes waiting/canceled rows. **Cancel queue** stops immediately and removes the current partial result; completed files remain. **Retry failed jobs** revalidates failed/incompatible rows and processes valid ones. An error in one video does not block the rest.
+
+Results are named `<source>_sliced.mp4` or `.mkv`. Existing names receive `_2`, `_3`, etc.; source and output files are never overwritten. Invalid rows explain missing files, non-video inputs or mismatched dimensions. Fix/relink the files or change the common layout, then retry. Sources are rechecked just before encoding in case they changed during a long queue. Queue progress is based on completed job count plus the current file's fraction, not weighted by duration. CPU/GPU charts cover the entire run. The folder opens once if at least one file succeeded and the run was not canceled, when the folder-opening option is enabled.
+
+The queue and destination folder are held for the current app session. Save the slicing project separately; the queue is not restored after closing the app. A new run/retry takes a fresh snapshot of the current layout/settings.
+
+### Русский
+
+1. Откройте типовой исходник или проект и настройте нарезку. Все видео очереди должны иметь точно такие же ширину и высоту декодированного кадра. Длительность и FPS могут отличаться.
+2. На вкладке «Экспорт» выберите **Пакетная обработка**. Задайте H.264 MP4 или FFV1 MKV без потерь, качество, FPS и звук. FPS 0 сохраняет исходные метки времени каждого ролика. Повороты, отражения, масштаб и стрелки берутся из общей схемы.
+3. Нажмите **Добавить ролики…** с множественным выбором или перетащите файлы на вкладку экспорта. Повторные пути игнорируются. Переставляйте карточки мышью; оранжевая линия показывает место вставки. Кнопка × удаляет строку.
+4. Выберите папку и нажмите **Запустить очередь**. Схема вырезок, выходной холст и настройки фиксируются на весь запуск. Обрабатывается один файл за раз, с его длительностью и выбранной политикой звука. Предпросмотр не переключается на каждое задание.
+5. **Остановить после текущего** завершает текущий файл, оставляя остальные ожидающими. **Запустить очередь** продолжает ожидающие/отменённые. **Отменить очередь** немедленно прерывает обработку и удаляет незавершённый результат; готовые файлы сохраняются. **Повторить ошибочные** заново проверяет ошибочные/несовместимые строки и обрабатывает допустимые. Ошибка одного ролика не блокирует остальные.
+
+Имена результатов: `<исходник>_sliced.mp4` или `.mkv`. При совпадении добавляются `_2`, `_3` и далее. Существующие файлы и исходники не перезаписываются. Строки с отсутствующим файлом, фотографией или неверными размерами показывают причину. Исправьте/верните исходник или измените общую схему и повторите ошибки. Перед кодированием файл проверяется ещё раз на случай замены за время ожидания. Общий прогресс рассчитывается по количеству заданий с учётом доли текущего, без взвешивания по длительности. CPU/GPU-графики охватывают всю серию. Папка открывается один раз при наличии успешных результатов, если запуск не отменён и включена опция открытия папки.
+
+Очередь и папка назначения хранятся в текущем сеансе. Схему нарезки сохраняйте отдельным проектом; после закрытия приложения очередь не восстанавливается. Каждый новый запуск/повтор фиксирует актуальную схему и настройки.
+
 ## English
 
 **Mirroring (0.2.1):** The small icon beside a card's angle cycles horizontal flip → vertical flip → normal. The active mode is highlighted and its tooltip describes the next click. Mirroring follows the visible output axes after rotation. Crop coordinates and dimensions are unchanged. Preview, export, direction markers, project saving and undo/redo all use the same mode.
