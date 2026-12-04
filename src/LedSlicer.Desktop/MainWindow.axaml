@@ -138,11 +138,44 @@
       </TabItem>
       <TabItem Header="{i18n:Loc Text0184}"><ScrollViewer><StackPanel Spacing="20" MaxWidth="900" HorizontalAlignment="Stretch">
         <StackPanel><TextBlock Text="{i18n:Loc Text0008}" Classes="heading" /><TextBlock Text="{i18n:Loc Text0185}" Classes="muted" Margin="0,8,0,0" /></StackPanel>
-        <Border Classes="card"><StackPanel Spacing="14"><TextBlock Text="{i18n:Loc Text0186}" FontSize="18" FontWeight="SemiBold" /><ComboBox ItemsSource="{Binding Profiles}" SelectedIndex="{Binding ProfileIndex}" HorizontalAlignment="Stretch" /><TextBlock Text="{i18n:Loc Text0187}" Classes="muted" /><TextBlock Text="{Binding CanvasInfo}" FontSize="18" />
+        <ComboBox x:Name="ExportModeSelector" ItemsSource="{Binding ExportModes}" SelectedIndex="{Binding ExportModeIndex}" IsEnabled="{Binding !IsExporting}" HorizontalAlignment="Stretch" />
+        <Border Classes="card" IsEnabled="{Binding !IsExporting}"><StackPanel Spacing="14"><TextBlock Text="{i18n:Loc Text0186}" FontSize="18" FontWeight="SemiBold" />
+          <ComboBox ItemsSource="{Binding Profiles}" SelectedIndex="{Binding ProfileIndex}" IsVisible="{Binding !IsBatchMode}" HorizontalAlignment="Stretch" />
+          <ComboBox ItemsSource="{Binding BatchProfiles}" SelectedIndex="{Binding BatchProfileIndex}" IsVisible="{Binding IsBatchMode}" HorizontalAlignment="Stretch" />
+          <TextBlock Text="{i18n:Loc Text0187}" Classes="muted" /><TextBlock Text="{Binding CanvasInfo}" FontSize="18" />
           <Grid ColumnDefinitions="*,*" ColumnSpacing="16"><StackPanel Spacing="6"><TextBlock Text="{i18n:Loc Text0188}" Classes="muted" /><NumericUpDown Value="{Binding Quality}" Minimum="0" Maximum="51" FormatString="0" /></StackPanel><StackPanel Grid.Column="1" Spacing="6"><TextBlock Text="{i18n:Loc Text0189}" Classes="muted" /><NumericUpDown Value="{Binding OutputFps}" Minimum="0" Maximum="240" Increment="1" FormatString="0.###" /></StackPanel></Grid>
           <TextBlock Text="{i18n:Loc Text0190}" Classes="muted" /><ComboBox ItemsSource="{Binding AudioModes}" SelectedIndex="{Binding AudioIndex}" HorizontalAlignment="Stretch" />
         </StackPanel></Border>
-        <Border x:Name="ExportProgressPanel" Classes="card"><StackPanel Spacing="14"><TextBlock Text="{i18n:Loc Text0191}" FontSize="18" /><TextBlock Text="{Binding ValidationText}" Foreground="#FFC783" TextWrapping="Wrap" /><Button Content="{i18n:Loc Text0192}" Click="ExportFile" Classes="primary" HorizontalAlignment="Left" />
+        <Border x:Name="BatchQueuePanel" Classes="card" IsVisible="{Binding IsBatchMode}"><StackPanel Spacing="12">
+          <TextBlock Text="{i18n:Loc BatchTitle}" FontSize="18" FontWeight="SemiBold" />
+          <TextBlock Text="{i18n:Loc BatchHint}" Classes="muted" />
+          <WrapPanel><Button x:Name="AddBatchButton" Content="{i18n:Loc BatchAdd}" Click="AddBatchFiles" IsEnabled="{Binding CanAddBatch}" Margin="0,0,8,6" /><Button Content="{i18n:Loc BatchClear}" Command="{Binding ClearBatchCommand}" Margin="0,0,0,6" /></WrapPanel>
+          <TextBlock Text="{i18n:Loc BatchDropHint}" Classes="muted" FontSize="11" />
+          <TextBlock Text="{i18n:Loc BatchEmpty}" IsVisible="{Binding !HasBatchJobs}" Classes="muted" />
+          <local:BatchQueueList x:Name="BatchQueueList" ItemsSource="{Binding BatchJobs}" MaxHeight="330" IsVisible="{Binding HasBatchJobs}" Background="Transparent" BorderThickness="0">
+            <local:BatchQueueList.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style></local:BatchQueueList.Styles>
+            <local:BatchQueueList.ItemTemplate><DataTemplate>
+              <Border Background="#121821" CornerRadius="7" Padding="8" Margin="0,3"><Grid ColumnDefinitions="18,*,110,24" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="7" RowSpacing="4">
+                <TextBlock Text="⠿" Foreground="#718097" Cursor="SizeAll" ToolTip.Tip="{i18n:Loc BatchDragTip}" />
+                <TextBlock Grid.Column="1" Text="{Binding FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                <TextBlock Grid.Column="2" Text="{Binding StatusText}" Classes="muted" FontSize="11" />
+                <Button Grid.Column="3" Content="×" Command="{Binding RemoveCommand}" IsEnabled="{Binding CanEdit}" Padding="0" Width="24" Height="24" MinHeight="24" ToolTip.Tip="{i18n:Loc BatchRemove}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding MediaInfo}" Classes="muted" FontSize="10" />
+                <ProgressBar Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Value="{Binding Progress}" Minimum="0" Maximum="100" Height="4" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding ErrorDisplay}" IsVisible="{Binding HasError}" Foreground="#FFC783" TextWrapping="Wrap" FontSize="11" />
+              </Grid></Border>
+            </DataTemplate></local:BatchQueueList.ItemTemplate>
+          </local:BatchQueueList>
+          <TextBlock Text="{i18n:Loc BatchAdding}" IsVisible="{Binding IsBatchAdding}" Classes="muted" />
+          <TextBlock Text="{i18n:Loc BatchFolder}" Classes="muted" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"><TextBox x:Name="BatchOutputFolder" Text="{Binding BatchOutputDirectory}" IsEnabled="{Binding CanEditBatch}" PlaceholderText="{i18n:Loc BatchFolderPlaceholder}" /><Button Grid.Column="1" Content="{i18n:Loc BatchPickFolder}" Click="PickBatchFolder" IsEnabled="{Binding CanEditBatch}" /></Grid>
+          <WrapPanel><Button x:Name="StartBatchButton" Content="{i18n:Loc BatchStart}" Command="{Binding StartBatchCommand}" Classes="primary" Margin="0,0,8,6" /><Button x:Name="StopAfterCurrentButton" Content="{i18n:Loc BatchStopAfterCurrent}" Command="{Binding StopBatchAfterCurrentCommand}" Margin="0,0,8,6" /><Button Content="{i18n:Loc BatchRetry}" Command="{Binding RetryBatchCommand}" Margin="0,0,8,6" /><Button x:Name="CancelBatchButton" Content="{i18n:Loc BatchCancel}" Command="{Binding CancelExportCommand}" IsEnabled="{Binding IsBatchRunning}" Margin="0,0,0,6" /></WrapPanel>
+          <TextBlock Text="{i18n:Loc BatchTemplateFrozen}" IsVisible="{Binding IsBatchRunning}" Classes="muted" FontSize="11" />
+          <ProgressBar Value="{Binding ExportPercent}" Minimum="0" Maximum="100" Height="6" IsVisible="{Binding IsBatchRunning}" />
+          <TextBlock Text="{Binding ExportStatus}" IsVisible="{Binding HasBatchJobs}" Classes="muted" TextWrapping="Wrap" />
+          <TextBlock Text="{i18n:Loc BatchStopRequested}" IsVisible="{Binding BatchStopRequested}" Foreground="#FFC783" />
+        </StackPanel></Border>
+        <Border x:Name="ExportProgressPanel" Classes="card"><StackPanel Spacing="14"><TextBlock Text="{i18n:Loc Text0191}" FontSize="18" /><TextBlock Text="{Binding ValidationText}" Foreground="#FFC783" TextWrapping="Wrap" /><Button Content="{i18n:Loc Text0192}" Click="ExportFile" Classes="primary" HorizontalAlignment="Left" IsVisible="{Binding !IsBatchMode}" IsEnabled="{Binding !IsExporting}" />
           <CheckBox Content="{i18n:Loc Text0193}" IsChecked="{Binding OpenExportFolder}" FontSize="12" />
           <ProgressBar Value="{Binding ExportPercent}" Minimum="0" Maximum="100" Height="8" /><TextBlock Text="{Binding ExportStatus}" TextWrapping="Wrap" />
           <StackPanel Spacing="10" IsVisible="{Binding HasLoadHistory}">
@@ -160,7 +193,8 @@
             </Grid>
             <TextBlock Text="{Binding LoadSamplingStatus}" Classes="muted" FontSize="10" />
           </StackPanel>
-          <Button Content="{i18n:Loc Text0195}" Command="{Binding CancelExportCommand}" IsEnabled="{Binding IsExporting}" HorizontalAlignment="Left" /></StackPanel></Border>
+          <Button Content="{i18n:Loc Text0195}" Command="{Binding CancelExportCommand}" IsEnabled="{Binding IsExporting}" HorizontalAlignment="Left" IsVisible="{Binding !IsBatchMode}" />
+          </StackPanel></Border>
       </StackPanel></ScrollViewer></TabItem>
       <TabItem Header="{i18n:Loc Text0196}"><ScrollViewer><StackPanel Spacing="20" MaxWidth="900" HorizontalAlignment="Stretch">
         <TextBlock Text="{i18n:Loc Text0197}" Classes="heading" />

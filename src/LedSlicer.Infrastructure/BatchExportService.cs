@@ -64,6 +64,17 @@ public sealed class BatchExportService(IMediaProbeService probe, IExportService 
                     cancellationToken.ThrowIfCancellationRequested();
                     if (control.StopRequested) break;
                     if (results[i].Status == BatchStatus.Invalid) continue;
+                    // A long queue can outlive a file move/replacement. Recheck just before encoding.
+                    var current = await ValidateAsync(inputs[i].Path, template, cancellationToken).ConfigureAwait(false);
+                    sources[i] = current.Source;
+                    if (!current.IsValid)
+                    {
+                        results[i] = new(inputs[i].Id, BatchStatus.Invalid, Error: current.Error);
+                        done++; overall = done / (double)inputs.Length;
+                        Report(i, BatchStatus.Invalid, error: current.Error); continue;
+                    }
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (control.StopRequested) break;
                     var index = i;
                     var source = sources[i]!;
                     var stem = Path.GetFileNameWithoutExtension(inputs[i].Path) + "_sliced";

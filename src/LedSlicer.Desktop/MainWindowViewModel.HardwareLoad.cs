@@ -13,7 +13,7 @@ public partial class MainWindowViewModel
     [ObservableProperty] private string _gpuLoadDescription = L.T("Text0055");
     public string LoadSamplingStatus => IsExporting ? L.T("Text0062") : L.T("Text0063");
     private int _loadGeneration;
-    partial void OnIsExportingChanged(bool value) => OnPropertyChanged(nameof(LoadSamplingStatus));
+    partial void OnIsExportingChanged(bool value) { OnPropertyChanged(nameof(LoadSamplingStatus)); NotifyBatchState(); }
     private async Task MonitorLoadAsync(int generation, CancellationToken cancellationToken)
     {
         try

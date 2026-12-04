@@ -22,6 +22,8 @@ public partial class MainWindowViewModel
     {
         if (_disposed) return;
         var profile = ProfileIndex; var audio = AudioIndex; var level = LogLevelIndex;
+        var batchProfile = BatchProfileIndex;
+        var exportMode = ExportModeIndex;
         Status = L.Instance.Translate(Status); ExportStatus = L.Instance.Translate(ExportStatus);
         SettingsStatus = L.Instance.Translate(SettingsStatus); ToolsInfo = L.Instance.Translate(ToolsInfo);
         ErrorMessage = L.Instance.Translate(ErrorMessage); GpuLoadDescription = L.Instance.Translate(GpuLoadDescription);
@@ -29,6 +31,9 @@ public partial class MainWindowViewModel
         SourceInfo = Project.Source is { } source ? $"{Path.GetFileName(source.Path)} · {source.Width} × {source.Height} · {(source.IsImage ? L.T("Text0025") : L.F("Text0026", source.DurationSeconds))}" : L.T("Text0023");
         OnPropertyChanged((string?)null);
         foreach (var layer in Layers) layer.RefreshLocalization();
+        foreach (var row in BatchJobs) row.Refresh();
+        ExportModeIndex = exportMode;
         ProfileIndex = profile; AudioIndex = audio; LogLevelIndex = level;
+        BatchProfileIndex = batchProfile;
     }
 }

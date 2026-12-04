@@ -70,7 +70,7 @@ public partial class MainWindow : Window
     private void ViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainWindowViewModel.IsExporting) && _viewModel.IsExporting && Navigation.SelectedIndex == 1)
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => ExportProgressPanel.BringIntoView(), Avalonia.Threading.DispatcherPriority.Loaded);
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => { if (_viewModel.IsBatchMode) BatchQueuePanel.BringIntoView(); else ExportProgressPanel.BringIntoView(); }, Avalonia.Threading.DispatcherPriority.Loaded);
     }
     private void GoExport(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Navigation.SelectedIndex = 1;
     private void GoSettings(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Navigation.SelectedIndex = 2;
@@ -140,12 +140,39 @@ public partial class MainWindow : Window
     }
     private async void OnMediaDrop(object? sender, DragEventArgs e)
     {
+        if (_viewModel.IsBatchMode && Navigation.SelectedIndex == 1)
+        {
+            e.Handled = true;
+            await _viewModel.AddBatchPathsAsync(e.DataTransfer.TryGetFiles()?.Select(x => x.TryGetLocalPath()).OfType<string>() ?? []);
+            return;
+        }
         var path = e.DataTransfer.TryGetFiles()?.FirstOrDefault()?.TryGetLocalPath();
         if (path is null || !await ConfirmDiscardAsync()) return;
         await RunAsync(() => path.EndsWith(".ledslicer.json", StringComparison.OrdinalIgnoreCase) ? _viewModel.LoadProjectAsync(path) : _viewModel.ImportAsync(path));
         e.Handled = true;
     }
     private bool _allowClose;
+    private async void AddBatchFiles(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (!_viewModel.CanAddBatch) return;
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new() { Title = L.T("BatchPickFiles"), AllowMultiple = true,
+                FileTypeFilter = [new FilePickerFileType(L.T("BatchTitle")) { Patterns = ["*.mp4", "*.mkv", "*.mov", "*.avi", "*.webm", "*.m4v", "*.mxf", "*.ts", "*.wmv"] }] });
+            await _viewModel.AddBatchPathsAsync(files.Select(x => x.TryGetLocalPath()).OfType<string>());
+        }
+        catch (Exception ex) { _viewModel.ReportError(ex); }
+    }
+    private async void PickBatchFolder(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (!_viewModel.CanEditBatch) return;
+        try
+        {
+            var folders = await StorageProvider.OpenFolderPickerAsync(new() { Title = L.T("BatchPickFolder"), AllowMultiple = false });
+            if (folders.FirstOrDefault()?.TryGetLocalPath() is { } path && _viewModel.CanEditBatch) _viewModel.BatchOutputDirectory = path;
+        }
+        catch (Exception ex) { _viewModel.ReportError(ex); }
+    }
     private bool _confirmingClose;
     private async void OnClosing(object? sender, WindowClosingEventArgs e)
     {

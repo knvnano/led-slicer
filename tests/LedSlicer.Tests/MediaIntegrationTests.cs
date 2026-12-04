@@ -33,6 +33,27 @@ public class MediaIntegrationTests : IDisposable
     }
     private async Task<byte[]> DecodeRgb(string path) => await _runner.RunAsync(_settings.Current.FfmpegPath,
         ["-v", "error", "-i", path, "-map", "0:V:0", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]);
+    [Fact] public async Task BatchExportsTwoRealVideosUsingTheSameTransformedLayout()
+    {
+        var (image, pixels) = await CreateImage(13, 9);
+        var inputs = new List<BatchInput>();
+        foreach (var name in new[] { "batch-one.mkv", "batch-two.mkv" })
+        {
+            var path = FilePath(name);
+            await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-i", image, "-c:v", "ffv1", "-pix_fmt", "bgr0", path]);
+            inputs.Add(new(Guid.NewGuid(), path));
+        }
+        var media = new MediaService(_settings, _runner);
+        var template = new SlicerProject { Source = await media.ProbeAsync(inputs[0].Path), CanvasWidth = 12, CanvasHeight = 10,
+            Export = new(ExportProfile.Ffv1), Slices = [Slice.Create("A", new(3, 1, 7, 5), 2, 1).RotateClockwise() with { Mirror = MirrorMode.Vertical }] };
+        var service = new LedSlicer.Infrastructure.BatchExportService(media, new ExportService(_settings, _runner, new CompositionService()));
+        var results = await service.RunAsync(new(template, inputs, FilePath("batch-output")), new());
+        Assert.All(results, result => Assert.Equal(BatchStatus.Completed, result.Status));
+        var expected = new byte[12 * 10 * 3];
+        for (var y = 0; y < 5; y++) for (var x = 0; x < 7; x++)
+            Buffer.BlockCopy(pixels, ((y + 1) * 13 + x + 3) * 3, expected, ((1 + 6 - x) * 12 + 2 + 4 - y) * 3, 3);
+        foreach (var result in results) Assert.Equal(expected, await DecodeRgb(result.OutputPath!));
+    }
     public static IEnumerable<object[]> MirrorCases =>
         from angle in new[] { 0, 90, 180, 270 }
         from mirror in new[] { MirrorMode.Horizontal, MirrorMode.Vertical }

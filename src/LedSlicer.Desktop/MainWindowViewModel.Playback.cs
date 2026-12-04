@@ -40,7 +40,7 @@ public partial class MainWindowViewModel
         playback.StateChanged += PlaybackStateChanged;
         playback.Failed += PlaybackFailed;
     }
-    partial void OnIsBusyChanged(bool value) => NotifyPlaybackCommands();
+    partial void OnIsBusyChanged(bool value) { NotifyPlaybackCommands(); NotifyBatchState(); }
     partial void OnIsPlayingChanged(bool value) => NotifyPlaybackCommands();
     private void NotifyPlaybackCommands()
     {

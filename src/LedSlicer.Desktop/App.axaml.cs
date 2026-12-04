@@ -27,6 +27,7 @@ public partial class App : Avalonia.Application
                 .AddSingleton<IPlaybackService, LedSlicer.Infrastructure.Mpv.MpvPlaybackService>()
                 .AddSingleton<IHardwareLoadService, HardwareLoadService>()
                 .AddSingleton<ICompositionService, CompositionService>().AddSingleton<IExportService, ExportService>()
+                .AddSingleton<IBatchExportService, BatchExportService>()
                 .AddSingleton<MainWindowViewModel>().AddSingleton<MainWindow>().BuildServiceProvider();
             desktop.MainWindow = _services.GetRequiredService<MainWindow>();
             desktop.Exit += (_, _) => _services.Dispose();

@@ -51,15 +51,7 @@ public partial class MainWindowViewModel
             ExportPercent = 100;
             ExportStatus = L.F("Text0057", path); Status = L.T("Text0058");
             log.Write("INFO", ExportStatus);
-            if (OpenExportFolder && ExportFolderRequested is { } handlers)
-            {
-                try
-                {
-                    var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
-                    foreach (Func<string, Task> handler in handlers.GetInvocationList()) await handler(directory);
-                }
-                catch (Exception ex) { log.Write("WARN", L.T("Text0059"), ex); }
-            }
+            await OpenResultFolderAsync(Path.GetDirectoryName(Path.GetFullPath(path))!);
         }
         catch (OperationCanceledException) { ExportStatus = L.T("Text0060"); log.Write("INFO", ExportStatus); }
         catch (Exception ex) { ExportStatus = ex.Message; ReportError(ex); }
@@ -75,4 +67,10 @@ public partial class MainWindowViewModel
         }
     }
     [RelayCommand] private void CancelExport() => _exportCancellation?.Cancel();
+    private async Task OpenResultFolderAsync(string directory)
+    {
+        if (!OpenExportFolder || ExportFolderRequested is not { } handlers) return;
+        try { foreach (Func<string, Task> handler in handlers.GetInvocationList()) await handler(directory); }
+        catch (Exception ex) { log.Write("WARN", L.T("Text0059"), ex); }
+    }
 }

@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace LedSlicer.Desktop;
 
 public partial class MainWindowViewModel(ProjectSession session, IMediaProbeService probe,
-    IPreviewService preview, IProjectStore store, ISettingsService settings, IExportService exporter, ILogFeed log, IPlaybackService playback, IHardwareLoadService hardwareLoad) : ObservableObject, IDisposable
+    IPreviewService preview, IProjectStore store, ISettingsService settings, IExportService exporter, ILogFeed log, IPlaybackService playback, IHardwareLoadService hardwareLoad, IBatchExportService? batchExporter = null) : ObservableObject, IDisposable
 {
     public ProjectSession Session { get; } = session;
     public ISettingsService Settings { get; } = settings;
@@ -54,6 +54,7 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
     public void Dispose()
     {
         _disposed = true; log.Added -= LogAdded; PausePlayback(); _exportCancellation?.Cancel(); Session.Changed -= RefreshProject;
+        _batchImportCancellation?.Cancel();
         L.Instance.Changed -= LanguageChanged;
         playback.FrameReady -= PlaybackFrameReady; playback.StateChanged -= PlaybackStateChanged; playback.Failed -= PlaybackFailed; playback.Dispose();
         var bitmap = PreviewBitmap; PreviewBitmap = null; bitmap?.Dispose();

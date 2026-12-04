@@ -36,6 +36,7 @@ public partial class MainWindowViewModel
         OnPropertyChanged(nameof(ValidationText)); OnPropertyChanged(nameof(CanvasInfo));
         OnPropertyChanged(nameof(SelectedId));
         OnPropertyChanged(nameof(HasSource)); OnPropertyChanged(nameof(CanAddLayer)); AddSliceCommand.NotifyCanExecuteChanged();
+        NotifyBatchState();
     }
     partial void OnSelectedSliceChanged(Slice? value)
     {

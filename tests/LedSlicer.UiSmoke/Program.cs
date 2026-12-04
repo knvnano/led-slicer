@@ -95,6 +95,7 @@ internal static class Program
         else Console.WriteLine("Native WGL playback checks explicitly skipped for a CI runner without a GPU context.");
         await TestExportLoadChartsAsync(output, settings, media, runner, log);
         await TestExportFolderAsync(output, settings, media, log);
+        await TestBatchQueueAsync(output, settings, media, log);
     }
     private static async Task TestExportFolderAsync(string output, ISettingsService settings, MediaService media, ILogFeed log)
     {
@@ -159,6 +160,106 @@ internal static class Program
         public TaskCompletionSource Complete { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public Task ExportAsync(SlicerProject project, string destination, IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default)
             => Complete.Task.WaitAsync(cancellationToken);
+    }
+    private static async Task TestBatchQueueAsync(string output, ISettingsService settings, MediaService media, ILogFeed log)
+    {
+        var root = Path.Combine(output, "batch"); Directory.CreateDirectory(root);
+        var paths = new[] { "one.mp4", "retry.mp4", "last.mp4", "bad.mp4" }.Select(name => Path.Combine(root, name)).ToArray();
+        foreach (var path in paths) await File.WriteAllTextAsync(path, "fixture");
+        var probe = new BatchProbe(); var exporter = new BatchGatedExporter();
+        using var vm = new MainWindowViewModel(new ProjectSession(), probe, media, new JsonProjectStore(), settings, exporter, log,
+            new PlaybackService(media), new HardwareLoadService(), new BatchExportService(probe, exporter));
+        var window = new MainWindow(vm); window.Show(); await vm.CheckStartupToolsAsync();
+        vm.OpenExportFolder = false;
+        vm.Session.Reset(new SlicerProject { Source = new(paths[0], 100, 60, 2, 25, false), CanvasWidth = 100, CanvasHeight = 60,
+            Slices = [Slice.Create("A", new(0, 0, 100, 60), 0, 0) with { Mirror = MirrorMode.Horizontal }], Export = new(ExportProfile.Ffv1, DirectionMarkers: true) });
+        vm.ExportModeIndex = 1; vm.BatchProfileIndex = 1; vm.BatchOutputDirectory = Path.Combine(root, "output");
+        window.FindControl<TabControl>("Navigation")!.SelectedIndex = 1;
+        await vm.AddBatchPathsAsync(paths.Concat([paths[0]]));
+        Require(vm.BatchJobs.Count == 4 && vm.BatchJobs[^1].Status == BatchStatus.Invalid, "Batch import must deduplicate paths and show incompatible videos.");
+        Dispatcher.UIThread.RunJobs();
+        var list = window.FindControl<BatchQueueList>("BatchQueueList")!; list.BringIntoView(); Dispatcher.UIThread.RunJobs();
+        using var initialLayout = window.CaptureRenderedFrame();
+        var firstId = vm.BatchJobs[0].Id; var secondId = vm.BatchJobs[1].Id;
+        var first = list.GetVisualDescendants().OfType<ListBoxItem>().First(x => x.DataContext is BatchJobViewModel row && row.Id == firstId);
+        var second = list.GetVisualDescendants().OfType<ListBoxItem>().First(x => x.DataContext is BatchJobViewModel row && row.Id == secondId);
+        var start = first.TranslatePoint(new Point(12, 12), window)!.Value;
+        var end = second.TranslatePoint(new Point(12, second.Bounds.Height * .8), window)!.Value;
+        window.MouseDown(start, MouseButton.Left); window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        Require(window.FindControl<Canvas>("LayerDragOverlay")!.Children.OfType<Border>().Any(x => x.Name == "BatchInsertionIndicator"), "Queue insertion line must be above the cards.");
+        using (var frame = window.CaptureRenderedFrame()) frame!.Save(Path.Combine(output, "batch-drag.png"), PngBitmapEncoderOptions.Default);
+        window.MouseUp(end, MouseButton.Left);
+        Require(vm.BatchJobs[0].Id == secondId && vm.BatchJobs[1].Id == firstId, "Batch cards did not reorder with the mouse.");
+        var running = vm.StartBatchCommand.ExecuteAsync(null);
+        await WaitUntilAsync(() => exporter.Projects.Count == 1);
+        Require(vm.IsBatchRunning && !vm.CanEditBatch && !vm.CanStartBatch, "A running queue must lock additions and a second start.");
+        await vm.ChangeLanguageAsync("en"); Dispatcher.UIThread.RunJobs();
+        Require(vm.IsBatchMode && vm.BatchProfileIndex == 1 && vm.ProfileIndex == 3, "Locale switch changed batch mode or profile.");
+        Require(vm.BatchJobs.Single(x => x.Status == BatchStatus.Invalid).ErrorDisplay.StartsWith("Expected", StringComparison.Ordinal), "Batch validation error did not translate.");
+        vm.MoveBatchJob(secondId, firstId, true); Require(vm.BatchJobs[0].Id == secondId, "Running jobs must not reorder.");
+        vm.ShowDirectionMarkers = false;
+        Require(exporter.Projects[0].Export.DirectionMarkers, "Editing the layout changed the current batch snapshot.");
+        using (var frame = window.CaptureRenderedFrame()) frame!.Save(Path.Combine(output, "batch-running-en.png"), PngBitmapEncoderOptions.Default);
+        vm.StopBatchAfterCurrentCommand.Execute(null); exporter.Advance();
+        await running.WaitAsync(TimeSpan.FromSeconds(5));
+        Require(vm.BatchJobs[0].Status == BatchStatus.Failed && vm.BatchJobs.Count(x => x.Status == BatchStatus.Pending) == 2, "Stop-after-current must leave later jobs waiting after an error.");
+        var resumed = vm.StartBatchCommand.ExecuteAsync(null);
+        await WaitUntilAsync(() => exporter.Projects.Count == 2); exporter.Advance();
+        await WaitUntilAsync(() => exporter.Projects.Count == 3); exporter.Advance();
+        await resumed.WaitAsync(TimeSpan.FromSeconds(5));
+        var retried = vm.RetryBatchCommand.ExecuteAsync(null);
+        await WaitUntilAsync(() => exporter.Projects.Count == 4); exporter.Advance();
+        await retried.WaitAsync(TimeSpan.FromSeconds(5));
+        Require(vm.BatchJobs.Count(x => x.Status == BatchStatus.Completed) == 3 && vm.BatchJobs.Count(x => x.Status == BatchStatus.Invalid) == 1, "Retry did not complete only the failed jobs.");
+        Require(exporter.MaxActive == 1 && exporter.Paths.Distinct().Count(File.Exists) == 3, "Batch exporter ran concurrently or outputs are missing.");
+        list.BringIntoView(); Dispatcher.UIThread.RunJobs();
+        using (var frame = window.CaptureRenderedFrame()) frame!.Save(Path.Combine(output, "batch-completed-en.png"), PngBitmapEncoderOptions.Default);
+        vm.ClearBatchCommand.Execute(null); Require(vm.BatchJobs.Count == 0, "Batch clear failed.");
+        var cancelPaths = new[] { Path.Combine(root, "cancel-one.mp4"), Path.Combine(root, "cancel-two.mp4") };
+        foreach (var path in cancelPaths) await File.WriteAllTextAsync(path, "fixture");
+        await vm.AddBatchPathsAsync(cancelPaths);
+        var canceling = vm.StartBatchCommand.ExecuteAsync(null); await WaitUntilAsync(() => exporter.Projects.Count == 5);
+        vm.CancelExportCommand.Execute(null); await canceling.WaitAsync(TimeSpan.FromSeconds(5));
+        Require(vm.BatchJobs.All(x => x.Status == BatchStatus.Canceled) && vm.CanStartBatch, "Queue cancellation did not mark and unlock remaining jobs.");
+        await vm.ChangeLanguageAsync("ru"); vm.Session.MarkSaved(); window.Close();
+
+        var immediate = new BatchImmediateExporter();
+        using var noWindow = new MainWindowViewModel(new ProjectSession(), probe, media, new JsonProjectStore(), settings, immediate, log, new PlaybackService(media), new HardwareLoadService());
+        noWindow.Initialize(); noWindow.Session.Reset(new SlicerProject { Source = new(paths[0], 100, 60, 2, 25, false), CanvasWidth = 100, CanvasHeight = 60, Slices = [Slice.Create("A", new(0, 0, 100, 60), 0, 0)] });
+        noWindow.ExportModeIndex = 1; noWindow.BatchOutputDirectory = Path.Combine(root, "folder-once");
+        var opened = 0; noWindow.ExportFolderRequested += _ => { opened++; return Task.CompletedTask; };
+        await noWindow.AddBatchPathsAsync([paths[0], paths[2]]); await noWindow.StartBatchCommand.ExecuteAsync(null);
+        Require(opened == 1 && noWindow.BatchJobs.All(x => x.Status == BatchStatus.Completed), "Batch results folder must open once, after all files.");
+        Console.WriteLine("Batch queue: mouse order, locale, snapshot, stop/resume, retry, cancellation and one folder request verified.");
+    }
+    private sealed class BatchProbe : IMediaProbeService
+    {
+        public Task<MediaSource> ProbeAsync(string path, CancellationToken cancellationToken = default)
+            => Task.FromResult(new MediaSource(path, Path.GetFileName(path) == "bad.mp4" ? 200 : 100, 60, 2, 25, false));
+        public Task<ToolInfo> CheckToolsAsync(CancellationToken cancellationToken = default) => Task.FromResult(new ToolInfo("FFmpeg test", "ffprobe test"));
+    }
+    private sealed class BatchImmediateExporter : IExportService
+    {
+        public Task ExportAsync(SlicerProject project, string destination, IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default)
+            => File.WriteAllTextAsync(destination, "complete", cancellationToken);
+    }
+    private sealed class BatchGatedExporter : IExportService
+    {
+        public List<SlicerProject> Projects { get; } = []; public List<string> Paths { get; } = [];
+        private readonly SemaphoreSlim _advance = new(0); private bool _fail = true; private int _active;
+        public int MaxActive { get; private set; }
+        public void Advance() => _advance.Release();
+        public async Task ExportAsync(SlicerProject project, string destination, IProgress<ExportProgress>? progress = null, CancellationToken cancellationToken = default)
+        {
+            _active++; MaxActive = Math.Max(MaxActive, _active); Projects.Add(project); Paths.Add(destination);
+            try
+            {
+                progress?.Report(new(.35, .7, "1x")); await _advance.WaitAsync(cancellationToken);
+                if (_fail && Path.GetFileName(project.Source!.Path) == "retry.mp4") { _fail = false; throw new IOException("Fixture encoding failure"); }
+                await File.WriteAllTextAsync(destination, "complete", cancellationToken);
+            }
+            finally { _active--; }
+        }
     }
     private static async Task TestVideoPlaybackAsync(string output, ISettingsService settings, MediaService media, ProcessRunner runner, ILogFeed log)
     {

@@ -28,7 +28,7 @@ public sealed class BatchExportTests : IDisposable
         Assert.Equal(items.Select(x => x.Path), export.Projects.Select(x => x.Source!.Path));
         Assert.Equal(new[] { BatchStatus.Completed, BatchStatus.Failed, BatchStatus.Completed }, results.Select(x => x.Status));
         Assert.Equal(1, export.MaxActive); Assert.Contains("encoding failed", results[1].Error);
-        Assert.Equal(3, probe.Calls);
+        Assert.Equal(6, probe.Calls);
         Assert.Equal(1, reports[^1].OverallFraction);
         Assert.All(export.Projects, project => { Assert.True(project.Export.DirectionMarkers); Assert.Equal(90, project.Slices[0].Rotation); Assert.Equal(MirrorMode.Horizontal, project.Slices[0].Mirror); });
     }
@@ -88,6 +88,14 @@ public sealed class BatchExportTests : IDisposable
         await new BatchExportService(new Probe(), export).RunAsync(Request(one, two), new());
         Assert.Equal(new[] { "same_sliced_2.mp4", "same_sliced_3.mp4" }, export.Paths.Select(Path.GetFileName));
         Assert.Equal("keep", File.ReadAllText(existing));
+    }
+    [Fact] public async Task FileReplacedDuringQueueIsRejectedBeforeItsTurn()
+    {
+        var first = Input("first.mp4"); var second = Input("changed.mp4"); var changed = false;
+        var probe = new Probe(path => new(path, changed && path == second.Path ? 200 : 100, 60, 2, 25, false));
+        var export = new Recorder((_, _, _) => { changed = true; return Task.CompletedTask; });
+        var results = await new BatchExportService(probe, export).RunAsync(Request(first, second), new());
+        Assert.Equal(BatchStatus.Completed, results[0].Status); Assert.Equal(BatchStatus.Invalid, results[1].Status); Assert.Single(export.Projects);
     }
     public void Dispose() => Directory.Delete(_root, true);
     private sealed class Reporting(Action<BatchProgress> callback) : IProgress<BatchProgress> { public void Report(BatchProgress value) => callback(value); }
