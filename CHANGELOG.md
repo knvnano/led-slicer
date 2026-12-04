@@ -1,6 +1,6 @@
 # Changelog / Изменения
 
-## 0.3.0 — local build / локальная сборка — 2026-12-04
+## 0.3.0 — 2026-12-04
 
 - Sequential video queue using one frozen slicing/rotation/mirroring/marker layout and common export settings.
 - Multi-file import/drop, mouse ordering with an insertion line, per-file status/errors/progress, output-folder selection and automatic safe names.
