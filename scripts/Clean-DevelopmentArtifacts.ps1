@@ -49,6 +49,7 @@ foreach ($taskEntry in $taskPlan) {
 }
 $taskRemovedBytes = [long](($taskRemoved | Measure-Object Bytes -Sum).Sum)
 $taskReport = [PSCustomObject]@{Date=[DateTimeOffset]::Now;RemovedBytes=$taskRemovedBytes;RemovedGiB=[math]::Round($taskRemovedBytes/1GB,3);FreeBefore=$taskFreeBefore;FreeAfter=(Get-PSDrive C).Free;Removed=@($taskRemoved.ToArray());Failures=@($taskFailures.ToArray());RetainedRelease=$taskRelease}
-$taskReport | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $taskRelease 'cleanup-report-2026-12-03.json') -Encoding utf8
+$taskReportName = 'cleanup-report-' + (Get-Date -Format 'yyyy-MM-dd') + '.json'
+$taskReport | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $taskRelease $taskReportName) -Encoding utf8
 Write-Output ("Removed {0:N2} GiB; failures: {1}." -f ($taskRemovedBytes/1GB),$taskFailures.Count)
 if ($taskFailures.Count) { $taskFailures | Format-List }

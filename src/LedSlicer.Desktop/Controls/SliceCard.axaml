@@ -4,6 +4,7 @@
     <Style Selector="Border.layer"><Setter Property="Background" Value="#191E27" /><Setter Property="BorderBrush" Value="#303949" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="8" /><Setter Property="Padding" Value="10,7,10,10" /></Style>
     <Style Selector="Border.layer.selected"><Setter Property="BorderBrush" Value="#85E6C4" /></Style>
     <Style Selector="Button.mini"><Setter Property="Width" Value="24" /><Setter Property="Height" Value="24" /><Setter Property="MinHeight" Value="24" /><Setter Property="MinWidth" Value="24" /><Setter Property="Padding" Value="0" /><Setter Property="FontSize" Value="14" /><Setter Property="Background" Value="Transparent" /></Style>
+    <Style Selector="Button.mini.mirrored"><Setter Property="Foreground" Value="#85E6C4" /><Setter Property="Background" Value="#203E36" /></Style>
     <Style Selector="TextBlock.field"><Setter Property="FontSize" Value="9" /><Setter Property="Foreground" Value="#94A1B5" /><Setter Property="Margin" Value="0,0,0,3" /></Style>
     <Style Selector="CheckBox.scale">
       <Setter Property="Template">
@@ -25,13 +26,18 @@
   </UserControl.Styles>
   <Border x:Name="Frame" Classes="layer" Classes.selected="{Binding IsSelected}">
     <StackPanel Spacing="7">
-      <Grid ColumnDefinitions="14,*,38,24,24,24" ColumnSpacing="3" MinHeight="24">
+      <Grid ColumnDefinitions="14,*,38,24,24,24,24" ColumnSpacing="3" MinHeight="24">
         <TextBlock Text="⠿" Foreground="#718097" VerticalAlignment="Center" Cursor="SizeAll" ToolTip.Tip="{i18n:Loc Text0132}" />
         <TextBox Grid.Column="1" Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Padding="3,2" Height="24" MinHeight="24" BorderThickness="0" Background="Transparent" LostFocus="NameFinished" KeyDown="NameKeyDown" IsEnabled="{Binding !Locked}" />
         <Button x:Name="RotateButton" Grid.Column="2" Content="{Binding RotationLabel}" Command="{Binding RotateCommand}" Classes="mini" Width="38" FontSize="11" Foreground="#85E6C4" ToolTip.Tip="{i18n:Loc Text0133}" AutomationProperties.Name="{i18n:Loc Text0134}" IsEnabled="{Binding !Locked}" />
-        <Button Grid.Column="3" Content="{Binding LockIcon}" Command="{Binding ToggleLockCommand}" Classes="mini" ToolTip.Tip="{i18n:Loc Text0135}" />
-        <Button Grid.Column="4" Content="⧉" Command="{Binding DuplicateCommand}" Classes="mini" ToolTip.Tip="{i18n:Loc Text0136}" />
-        <Button Grid.Column="5" Content="×" Command="{Binding DeleteCommand}" Classes="mini" ToolTip.Tip="{i18n:Loc Text0137}" IsEnabled="{Binding !Locked}" />
+        <Button x:Name="MirrorButton" Grid.Column="3" Command="{Binding MirrorCommand}" Classes="mini" Classes.mirrored="{Binding IsMirrored}" ToolTip.Tip="{Binding MirrorTooltip}" AutomationProperties.Name="{i18n:Loc MirrorAction}" IsEnabled="{Binding !Locked}">
+          <PathIcon Width="15" Height="15" Foreground="{Binding $parent[Button].Foreground}" Data="M11,2 L13,2 L13,22 L11,22 Z M8,6 L3,12 L8,18 Z M16,6 L21,12 L16,18 Z" RenderTransformOrigin="50%,50%">
+            <PathIcon.RenderTransform><RotateTransform Angle="{Binding MirrorIconAngle}" /></PathIcon.RenderTransform>
+          </PathIcon>
+        </Button>
+        <Button Grid.Column="4" Content="{Binding LockIcon}" Command="{Binding ToggleLockCommand}" Classes="mini" ToolTip.Tip="{i18n:Loc Text0135}" />
+        <Button Grid.Column="5" Content="⧉" Command="{Binding DuplicateCommand}" Classes="mini" ToolTip.Tip="{i18n:Loc Text0136}" />
+        <Button Grid.Column="6" Content="×" Command="{Binding DeleteCommand}" Classes="mini" ToolTip.Tip="{i18n:Loc Text0137}" IsEnabled="{Binding !Locked}" />
       </Grid>
       <Grid ColumnDefinitions="16,*,*,*,*" ColumnSpacing="5">
         <TextBlock Text="✂" Foreground="#85E6C4" FontSize="11" VerticalAlignment="Bottom" Margin="0,0,0,6" ToolTip.Tip="{i18n:Loc Text0138}" />

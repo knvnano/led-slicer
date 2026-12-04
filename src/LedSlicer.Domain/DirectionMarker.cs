@@ -5,7 +5,7 @@ public readonly record struct MarkerBox(PixelRect Rect, bool Foreground);
 // Integer rectangles shared by preview and FFmpeg; orientation follows clockwise slice rotation.
 public static class DirectionMarker
 {
-    public static IEnumerable<MarkerBox> Boxes(int width, int height, int rotation)
+    public static IEnumerable<MarkerBox> Boxes(int width, int height, int rotation, MirrorMode mirror = MirrorMode.None)
     {
         var odd = rotation is 90 or 270;
         var w = odd ? height : width; var h = odd ? width : height;
@@ -25,12 +25,18 @@ public static class DirectionMarker
             var shaft = Math.Max(1, size / 3);
             yield return Transform(new(x + (size - shaft) / 2, y + head, shaft, size - head), true);
         }
-        MarkerBox Transform(PixelRect rect, bool foreground) => new(rotation switch
+        MarkerBox Transform(PixelRect rect, bool foreground)
         {
+            var rotated = rotation switch {
             90 => new(h - rect.Y - rect.Height, rect.X, rect.Height, rect.Width),
             180 => new(w - rect.X - rect.Width, h - rect.Y - rect.Height, rect.Width, rect.Height),
             270 => new(rect.Y, w - rect.X - rect.Width, rect.Height, rect.Width),
             _ => rect
-        }, foreground);
+            };
+            return new(mirror switch {
+                MirrorMode.Horizontal => rotated with { X = width - rotated.X - rotated.Width },
+                MirrorMode.Vertical => rotated with { Y = height - rotated.Y - rotated.Height },
+                _ => rotated }, foreground);
+        }
     }
 }

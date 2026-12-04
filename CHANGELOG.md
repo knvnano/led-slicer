@@ -1,5 +1,14 @@
 # Changelog / Изменения
 
+## 0.2.1 — local build / локальная сборка — 2026-12-04
+
+- Mirror icon beside each part's angle: horizontal → vertical → normal, with active-state highlighting.
+- Reflections use output-canvas axes after rotation, work in preview/photo/video export, and are saved with projects and undo/redo.
+- Direction markers follow mirroring; tooltips switch live between Russian and English.
+- Кнопка-пиктограмма рядом с углом: отражение по ширине → по высоте → обычный вид, с подсветкой активного режима.
+- Отражение по осям выходной части после поворота, одинаковое в предпросмотре и экспорте фото/видео; хранится в проекте и истории.
+- Стрелки-маркеры также отражаются; подсказки доступны на русском и английском.
+
 ## 0.2.0 — 2026-12-02
 
 ### English

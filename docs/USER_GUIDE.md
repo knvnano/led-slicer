@@ -2,6 +2,8 @@
 
 ## English
 
+**Mirroring (0.2.1):** The small icon beside a card's angle cycles horizontal flip → vertical flip → normal. The active mode is highlighted and its tooltip describes the next click. Mirroring follows the visible output axes after rotation. Crop coordinates and dimensions are unchanged. Preview, export, direction markers, project saving and undo/redo all use the same mode.
+
 **Language:** RU/ENG in the upper-left corner changes the open interface immediately and is remembered. User layer names and past log entries are retained.
 
 **Import:** Open media or drop a file. Source resolution is preserved. The preview is reduced on the fly, by default to a maximum width of 1600 px, capped at 1920×1080 for video. Full decoding may still be necessary; large or unsupported codecs can fall back to CPU.
@@ -21,6 +23,8 @@
 **Projects/settings:** .ledslicer.json stores relative media paths where possible. Locate source relinks a moved file of the same dimensions. Settings/logs live in the current user's LocalApplicationData/LedSlicer. Uninstall preserves them. Log export can contain paths and file names; review it before posting publicly.
 
 ## Русский
+
+**Зеркальное отражение (0.2.1):** Маленькая пиктограмма рядом с углом на карточке переключает отражение по ширине → по высоте → обычный вид. Активный режим подсвечивается, подсказка объясняет следующее нажатие. Отражение применяется по осям выходной части после поворота. Координаты вырезки и размеры не меняются. Режим учитывается в предпросмотре, экспорте, стрелках-маркерах, сохранении проекта и отмене/повторе.
 
 **Язык:** RU/ENG вверху слева мгновенно меняет интерфейс и запоминается. Пользовательские имена слоёв и прежние записи журнала сохраняются.
 

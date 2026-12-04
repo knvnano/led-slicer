@@ -43,7 +43,7 @@
           </StackPanel>
         </StackPanel>
         <TextBlock Grid.Column="1" Text="{i18n:Loc Text0141}" Classes="muted" VerticalAlignment="Center" />
-        <TextBlock Grid.Column="2" Text="v0.2.0 · Desktop" Classes="muted" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="2" Text="v0.2.1 · Desktop" Classes="muted" VerticalAlignment="Center" />
       </Grid>
     </Border>
     <Border x:Name="ErrorBanner" Grid.Row="1" IsVisible="{Binding HasError}" Background="#38261B" Padding="24,12" BorderBrush="#8C6337" BorderThickness="0,0,0,1">

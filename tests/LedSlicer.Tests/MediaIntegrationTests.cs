@@ -33,6 +33,36 @@ public class MediaIntegrationTests : IDisposable
     }
     private async Task<byte[]> DecodeRgb(string path) => await _runner.RunAsync(_settings.Current.FfmpegPath,
         ["-v", "error", "-i", path, "-map", "0:V:0", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]);
+    public static IEnumerable<object[]> MirrorCases =>
+        from angle in new[] { 0, 90, 180, 270 }
+        from mirror in new[] { MirrorMode.Horizontal, MirrorMode.Vertical }
+        from video in new[] { false, true }
+        select new object[] { angle, mirror, video };
+    [Theory] [MemberData(nameof(MirrorCases))]
+    public async Task MirroredCropsRemainExactAfterRotation(int angle, MirrorMode mirror, bool video)
+    {
+        var (path, original) = await CreateImage(13, 9);
+        if (video)
+        {
+            var input = FilePath("mirror-source.mkv");
+            await _runner.RunAsync(_settings.Current.FfmpegPath, ["-v", "error", "-i", path, "-c:v", "ffv1", "-pix_fmt", "bgr0", input]); path = input;
+        }
+        var slice = Slice.Create("mirror", new(3, 1, 7, 5), 2, 1) with { Mirror = mirror };
+        for (var turn = 0; turn < angle / 90; turn++) slice = slice.RotateClockwise();
+        var project = new SlicerProject { Source = new(path, 13, 9, IsImage: !video), CanvasWidth = 12, CanvasHeight = 10,
+            Slices = [slice], Export = new(video ? ExportProfile.Ffv1 : ExportProfile.Png) };
+        var output = FilePath(video ? "mirror.mkv" : "mirror.png");
+        await new ExportService(_settings, _runner, new CompositionService()).ExportAsync(project, output);
+        var expected = new byte[12 * 10 * 3];
+        var width = angle is 90 or 270 ? 5 : 7; var height = angle is 90 or 270 ? 7 : 5;
+        for (var y = 0; y < 5; y++) for (var x = 0; x < 7; x++)
+        {
+            var (dx, dy) = angle switch { 90 => (4-y,x), 180 => (6-x,4-y), 270 => (y,6-x), _ => (x,y) };
+            if (mirror == MirrorMode.Horizontal) dx = width - 1 - dx; else dy = height - 1 - dy;
+            Buffer.BlockCopy(original, ((y + 1) * 13 + x + 3) * 3, expected, ((dy + 1) * 12 + dx + 2) * 3, 3);
+        }
+        Assert.Equal(expected, await DecodeRgb(output));
+    }
     [Fact] public async Task ManyMarkersExportWithoutWindowsCommandLineLimit()
     {
         var (path, _) = await CreateImage(40, 24);
@@ -79,6 +109,20 @@ public class MediaIntegrationTests : IDisposable
         var output = FilePath(video ? "marked.mkv" : "marked.png");
         await new ExportService(_settings, _runner, new CompositionService()).ExportAsync(project, output);
         Assert.Equal(expected, await DecodeRgb(output));
+        foreach (var mirror in new[] { MirrorMode.Horizontal, MirrorMode.Vertical })
+        {
+            var mirroredProject = project with { Slices = [slice with { Mirror = mirror }] };
+            var mirroredOutput = FilePath($"marker-{mirror}{(video ? ".mkv" : ".png")}");
+            await new ExportService(_settings, _runner, new CompositionService()).ExportAsync(mirroredProject, mirroredOutput);
+            var mirroredPixels = new byte[expected.Length];
+            for (var y = 0; y < project.CanvasHeight; y++) for (var x = 0; x < project.CanvasWidth; x++)
+            {
+                var dx = mirror == MirrorMode.Horizontal ? project.CanvasWidth - 1 - x : x;
+                var dy = mirror == MirrorMode.Vertical ? project.CanvasHeight - 1 - y : y;
+                Buffer.BlockCopy(expected, (y * project.CanvasWidth + x) * 3, mirroredPixels, (dy * project.CanvasWidth + dx) * 3, 3);
+            }
+            Assert.Equal(mirroredPixels, await DecodeRgb(mirroredOutput));
+        }
     }
     [Theory]
     [InlineData(0)] [InlineData(90)] [InlineData(180)] [InlineData(270)]

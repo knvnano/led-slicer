@@ -222,5 +222,10 @@
   "DeveloperName": "Nikolay Kozyr",
   "Language": "Interface language",
   "Links": "Websites and contact",
-  "Platforms": "Windows x64 · playback and export. Linux/macOS ports are in progress."
+  "Platforms": "Windows x64 · playback and export. Linux/macOS ports are in progress.",
+  "MirrorNone": "Mirror: normal. Click to flip horizontally.",
+  "MirrorHorizontal": "Flipped horizontally. Click to flip vertically.",
+  "MirrorVertical": "Flipped vertically. Click to restore normal orientation.",
+  "MirrorAction": "Mirror part",
+  "MirrorInvalid": "{0}: invalid mirror mode."
 }

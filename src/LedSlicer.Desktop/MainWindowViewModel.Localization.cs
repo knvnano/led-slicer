@@ -28,6 +28,7 @@ public partial class MainWindowViewModel
         CpuLoadLabel = L.Instance.Translate(CpuLoadLabel); GpuLoadLabel = L.Instance.Translate(GpuLoadLabel);
         SourceInfo = Project.Source is { } source ? $"{Path.GetFileName(source.Path)} · {source.Width} × {source.Height} · {(source.IsImage ? L.T("Text0025") : L.F("Text0026", source.DurationSeconds))}" : L.T("Text0023");
         OnPropertyChanged((string?)null);
+        foreach (var layer in Layers) layer.RefreshLocalization();
         ProfileIndex = profile; AudioIndex = audio; LogLevelIndex = level;
     }
 }

@@ -10,9 +10,13 @@ public sealed record MediaSource(string Path, int Width, int Height, double Dura
     double FramesPerSecond = 0, bool IsImage = true, bool HasAudio = false, string AudioCodec = "",
     int Rotation = 0, string SampleAspectRatio = "1:1", int BitDepth = 8, string ColorTransfer = "");
 
+public enum MirrorMode { None, Horizontal, Vertical }
+
 public sealed record Slice(Guid Id, string Name, PixelRect Source, PixelRect Destination,
-    bool AllowScaling = false, bool Locked = false, int Rotation = 0)
+    bool AllowScaling = false, bool Locked = false, int Rotation = 0, MirrorMode Mirror = MirrorMode.None)
 {
+    public Slice CycleMirror() => Locked ? this : this with { Mirror = Mirror switch {
+        MirrorMode.None => MirrorMode.Horizontal, MirrorMode.Horizontal => MirrorMode.Vertical, _ => MirrorMode.None } };
     [System.Text.Json.Serialization.JsonIgnore] public int RotatedWidth => Rotation is 90 or 270 ? Source.Height : Source.Width;
     [System.Text.Json.Serialization.JsonIgnore] public int RotatedHeight => Rotation is 90 or 270 ? Source.Width : Source.Height;
     public Slice RotateClockwise() => Locked ? this : this with { Rotation = (Rotation + 90) % 360,
@@ -61,6 +65,7 @@ public sealed record SlicerProject
                 errors.Add(L.F("Text0085", slice.Name));
             if (!slice.Destination.Fits(CanvasWidth, CanvasHeight)) errors.Add(L.F("Text0086", slice.Name));
             if (slice.Rotation is not (0 or 90 or 180 or 270)) errors.Add(L.F("Text0087", slice.Name));
+            if (!Enum.IsDefined(slice.Mirror)) errors.Add(L.F("MirrorInvalid", slice.Name));
             if (!slice.AllowScaling && (slice.RotatedWidth != slice.Destination.Width || slice.RotatedHeight != slice.Destination.Height))
                 errors.Add(L.F("Text0088", slice.Name));
         }

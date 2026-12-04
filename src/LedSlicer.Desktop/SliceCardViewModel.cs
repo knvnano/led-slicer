@@ -25,6 +25,10 @@ public partial class SliceCardViewModel : ObservableObject
     public bool CanScale => AllowScaling && !Locked;
     public string LockIcon => Locked ? "●" : "○";
     public string RotationLabel => $"{Model.Rotation}°";
+    public bool IsMirrored => Model.Mirror != MirrorMode.None;
+    public double MirrorIconAngle => Model.Mirror == MirrorMode.Vertical ? 90 : 0;
+    public string MirrorTooltip => L.T(Model.Mirror switch { MirrorMode.Horizontal => "MirrorHorizontal", MirrorMode.Vertical => "MirrorVertical", _ => "MirrorNone" });
+    public void RefreshLocalization() => OnPropertyChanged(nameof(MirrorTooltip));
     public SliceCardViewModel(MainWindowViewModel owner, Slice model) { _owner = owner; Model = model; Update(model); }
     public void Update(Slice slice)
     {
@@ -33,6 +37,7 @@ public partial class SliceCardViewModel : ObservableObject
         {
             Model = slice; Name = slice.Name;
             OnPropertyChanged(nameof(RotationLabel));
+            OnPropertyChanged(nameof(IsMirrored)); OnPropertyChanged(nameof(MirrorIconAngle)); RefreshLocalization();
             SourceX = slice.Source.X; SourceY = slice.Source.Y; SourceWidth = slice.Source.Width; SourceHeight = slice.Source.Height;
             DestinationX = slice.Destination.X; DestinationY = slice.Destination.Y;
             DestinationWidth = slice.Destination.Width; DestinationHeight = slice.Destination.Height;
@@ -54,6 +59,7 @@ public partial class SliceCardViewModel : ObservableObject
     partial void OnLockedChanged(bool value) { OnPropertyChanged(nameof(CanScale)); OnPropertyChanged(nameof(LockIcon)); }
     [RelayCommand] private void Select() => _owner.SelectSlice(Id);
     [RelayCommand] private void Rotate() => _owner.TryEditSlices([Model.RotateClockwise()]);
+    [RelayCommand] private void Mirror() => _owner.TryEditSlices([Model.CycleMirror()]);
     [RelayCommand] private void Duplicate() { Select(); _owner.DuplicateSliceCommand.Execute(null); }
     [RelayCommand] private void Delete() { Select(); _owner.DeleteSliceCommand.Execute(null); }
     [RelayCommand] private void ToggleLock() => _owner.TryEditSlices([Model with { Locked = !Model.Locked }]);

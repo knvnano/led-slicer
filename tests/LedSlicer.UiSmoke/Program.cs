@@ -64,7 +64,7 @@ internal static class Program
         vm.DismissErrorCommand.Execute(null);
         await TestLocalizationAsync(vm, window, output);
         using (var image = window.CaptureRenderedFrame()) { Require(image is not null, "Main window did not render."); image!.Save(Path.Combine(output, "empty-editor.png"), PngBitmapEncoderOptions.Default); }
-        var sourcePath = args.ElementAtOrDefault(1);
+        var sourcePath = args.Skip(1).FirstOrDefault(value => !value.StartsWith("--", StringComparison.Ordinal));
         if (sourcePath is not null)
         {
             await vm.ImportAsync(sourcePath);
@@ -88,7 +88,7 @@ internal static class Program
             image!.Save(Path.Combine(output, $"tab-{index}.png"), PngBitmapEncoderOptions.Default);
         }
         navigation.SelectedIndex = 0; TestLayerCards(vm, window, output);
-        session.MarkSaved(); window.Close(); TestCanvasGestures(); TestMagnetAndSharedBoundary();
+        session.MarkSaved(); window.Close(); TestCanvasGestures(); TestMagnetAndSharedBoundary(); TestMirroredPreview();
         await TestMissingEngineStartupAsync(output, settings, media, runner, log);
         if (Environment.GetEnvironmentVariable("LEDSLICER_SKIP_NATIVE_PLAYBACK") != "1")
             await TestVideoPlaybackAsync(output, settings, media, runner, log);
@@ -312,6 +312,15 @@ internal static class Program
         }
         vm.Session.Undo(); Require(first.Model.Rotation == 270, "Rotation must support undo.");
         vm.Session.Redo(); Require(first.Model.Rotation == 0, "Rotation must support redo.");
+        var mirror = card.FindControl<Button>("MirrorButton")!;
+        foreach (var mode in new[] { MirrorMode.Horizontal, MirrorMode.Vertical, MirrorMode.None })
+        {
+            var mirrorPoint = mirror.TranslatePoint(new Point(mirror.Bounds.Width / 2, mirror.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(mirrorPoint, MouseButton.Left); window.MouseUp(mirrorPoint, MouseButton.Left); Dispatcher.UIThread.RunJobs();
+            Require(first.Model.Mirror == mode && first.IsMirrored == (mode != MirrorMode.None), "Mirror button did not cycle its mode.");
+        }
+        vm.Session.Undo(); Require(first.Model.Mirror == MirrorMode.Vertical, "Mirror must support undo.");
+        vm.Session.Redo(); Require(first.Model.Mirror == MirrorMode.None, "Mirror must support redo.");
         var number = card.GetVisualDescendants().OfType<CompactNumberBox>().First();
         number.Text = "12";
         Require(vm.Project.Slices[0].Source.X == 10, "Typing applied before completion.");
@@ -394,6 +403,39 @@ internal static class Program
         canvas.Project = project with { Slices = [slice with { Locked = true }] }; edited = null;
         window.MouseDown(new(74, 74), MouseButton.Left); window.MouseMove(new(110, 110), RawInputModifiers.LeftMouseButton); window.MouseUp(new(110, 110), MouseButton.Left);
         Require(edited is null, "Locked slice moved."); window.Close();
+    }
+    private static void TestMirroredPreview()
+    {
+        using var bitmap = new WriteableBitmap(new PixelSize(7, 5), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
+        using (var locked = bitmap.Lock())
+            for (var y = 0; y < 5; y++) for (var x = 0; x < 7; x++)
+            {
+                byte[] color = [(byte)((x + y) * 15), (byte)(y * 40 + 10), (byte)(x * 30 + 20), 255];
+                System.Runtime.InteropServices.Marshal.Copy(color, 0, locked.Address + y * locked.RowBytes + x * 4, 4);
+            }
+        var canvas = new SliceCanvas { IsOutput = true, Preview = bitmap };
+        var window = new Window { Width = 400, Height = 400, Content = canvas }; window.Show();
+        foreach (var angle in new[] { 0, 90, 180, 270 }) foreach (var mirror in new[] { MirrorMode.None, MirrorMode.Horizontal, MirrorMode.Vertical })
+        {
+            var width = angle is 90 or 270 ? 5 : 7; var height = angle is 90 or 270 ? 7 : 5;
+            canvas.Project = new SlicerProject { Source = new("synthetic.png", 7, 5), CanvasWidth = width, CanvasHeight = height,
+                Slices = [Slice.Create("A", new(0, 0, 7, 5), 0, 0) with { Rotation = angle, Mirror = mirror, Destination = new(0, 0, width, height) }] };
+            Dispatcher.UIThread.RunJobs();
+            using var frame = window.CaptureRenderedFrame(); using var png = new MemoryStream(); frame!.Save(png, PngBitmapEncoderOptions.Default);
+            using var pixels = SkiaSharp.SKBitmap.Decode(png.ToArray());
+            var scale = Math.Min((canvas.Bounds.Width - 40) / width, (canvas.Bounds.Height - 40) / height);
+            for (var y = 0; y < 5; y++) for (var x = 0; x < 7; x++)
+            {
+                var (dx, dy) = angle switch { 90 => (4-y,x), 180 => (6-x,4-y), 270 => (y,6-x), _ => (x,y) };
+                if (mirror == MirrorMode.Horizontal) dx = width - 1 - dx;
+                if (mirror == MirrorMode.Vertical) dy = height - 1 - dy;
+                var point = canvas.TranslatePoint(new Point((canvas.Bounds.Width-width*scale)/2+(dx+0.5)*scale, (canvas.Bounds.Height-height*scale)/2+(dy+0.5)*scale), window)!.Value;
+                var actual = pixels.GetPixel((int)point.X, (int)point.Y);
+                // Preview filtering may shift channels slightly; neighbouring source pixels differ by 30/40.
+                Require(Math.Abs(actual.Red-(x*30+20))<8 && Math.Abs(actual.Green-(y*40+10))<8 && Math.Abs(actual.Blue-((x+y)*15))<8, $"Preview mismatch: {angle}°, {mirror}, pixel {x},{y}; actual {actual.Red},{actual.Green},{actual.Blue}, point {point}, scale {scale}.");
+            }
+        }
+        window.Close(); Console.WriteLine("All rotation/mirror combinations verified in the rendered preview.");
     }
     private static void TestMagnetAndSharedBoundary()
     {

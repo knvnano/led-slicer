@@ -71,19 +71,20 @@ public sealed class SliceCanvas : Control
                     {
                         var crop = new Rect(slice.Source.X * image.Size.Width / source.Width, slice.Source.Y * image.Size.Height / source.Height,
                             slice.Source.Width * image.Size.Width / source.Width, slice.Source.Height * image.Size.Height / source.Height);
-                        if (slice.Rotation == 0) context.DrawImage(image, crop, rect);
+                        if (slice.Rotation == 0 && slice.Mirror == MirrorMode.None) context.DrawImage(image, crop, rect);
                         else
                         {
                             var center = rect.Center;
                             var transform = Matrix.CreateTranslation(-center.X, -center.Y)
                                 * Matrix.CreateRotation(slice.Rotation * Math.PI / 180)
+                                * Matrix.CreateScale(slice.Mirror == MirrorMode.Horizontal ? -1 : 1, slice.Mirror == MirrorMode.Vertical ? -1 : 1)
                                 * Matrix.CreateTranslation(center.X, center.Y);
                             var target = slice.Rotation is 90 or 270
                                 ? new Rect(center.X - rect.Height / 2, center.Y - rect.Width / 2, rect.Height, rect.Width) : rect;
                             using (context.PushTransform(transform)) context.DrawImage(image, crop, target);
                         }
                         if (project.Export.DirectionMarkers)
-                            foreach (var box in DirectionMarker.Boxes(slice.Destination.Width, slice.Destination.Height, slice.Rotation))
+                            foreach (var box in DirectionMarker.Boxes(slice.Destination.Width, slice.Destination.Height, slice.Rotation, slice.Mirror))
                             {
                                 var marker = box.Rect with { X = box.Rect.X + slice.Destination.X, Y = box.Rect.Y + slice.Destination.Y };
                                 context.FillRectangle(box.Foreground ? new SolidColorBrush(Color.Parse("#FFE066")) : Brushes.Black, ToScreen(marker));

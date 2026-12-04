@@ -19,8 +19,9 @@ public sealed class CompositionService : ICompositionService
             filter.Append($";[s{i}]crop={r.Width}:{r.Height}:{r.X}:{r.Y}:exact=1");
             filter.Append(slice.Rotation switch { 90 => ",transpose=clock", 180 => ",hflip,vflip", 270 => ",transpose=cclock", _ => "" });
             if (slice.RotatedWidth != d.Width || slice.RotatedHeight != d.Height) filter.Append($",scale={d.Width}:{d.Height}:flags=lanczos");
+            filter.Append(slice.Mirror switch { MirrorMode.Horizontal => ",hflip", MirrorMode.Vertical => ",vflip", _ => "" });
             if (project.Export.DirectionMarkers)
-                foreach (var box in DirectionMarker.Boxes(d.Width, d.Height, slice.Rotation))
+                foreach (var box in DirectionMarker.Boxes(d.Width, d.Height, slice.Rotation, slice.Mirror))
                 {
                     var b = box.Rect;
                     filter.Append($",drawbox=x={b.X}:y={b.Y}:w={b.Width}:h={b.Height}:color={(box.Foreground ? "0xFFE066" : "black")}:t=fill");
