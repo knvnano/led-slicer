@@ -14,7 +14,7 @@ if ($Runtime -eq 'win-x64' -and -not $MpvDirectory) { $MpvDirectory = Join-Path 
 if ($Runtime -eq 'win-x64' -and -not (Test-Path -LiteralPath (Join-Path $MpvDirectory 'libmpv-2.dll'))) {
     throw 'Не найден libmpv-2.dll. Сначала выполните scripts/Get-Mpv.ps1.'
 }
-dotnet publish (Join-Path $taskRoot 'src/LedSlicer.Desktop/LedSlicer.Desktop.csproj') -c Release -r $Runtime --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false -p:UseSharedCompilation=false -o $taskOutput
+dotnet publish (Join-Path $taskRoot 'src/LedSlicer.Desktop/LedSlicer.Desktop.csproj') -c Release -r $Runtime --self-contained true '-p:PublishSingleFile=false' '-p:PublishTrimmed=false' '-p:UseSharedCompilation=false' -o $taskOutput
 if ($LASTEXITCODE -ne 0) { throw 'Сборка завершилась с ошибкой.' }
 Copy-Item -LiteralPath (Join-Path $taskRoot 'README.md'), (Join-Path $taskRoot 'THIRD_PARTY_NOTICES.md') -Destination $taskOutput -Force
 foreach ($taskDocument in 'README.ru.md','LICENSE','CHANGELOG.md') {
