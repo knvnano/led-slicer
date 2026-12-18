@@ -133,8 +133,34 @@ public partial class MainWindowViewModel
         var copy = slice with { Id = Guid.NewGuid(), Name = slice.Name + L.T("Text0037"), Locked = false };
         Session.Apply(Project with { Slices = [.. Project.Slices, copy] }); SelectSlice(copy.Id);
     }
-    [RelayCommand] private void Undo() => Session.Undo();
-    [RelayCommand] private void Redo() => Session.Redo();
+    [RelayCommand] private Task UndoAsync() => ChangeHistoryAsync(Session.Undo);
+    [RelayCommand] private Task RedoAsync() => ChangeHistoryAsync(Session.Redo);
+    private async Task ChangeHistoryAsync(Action change)
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        try
+        {
+            var previous = Project.Source;
+            change();
+            if (Project.Source == previous) return;
+            PausePlayback();
+            try
+            {
+                if (Project.Source is { } source) await LoadStillPreviewAsync(source);
+                else { var old = PreviewBitmap; PreviewBitmap = null; old?.Dispose(); }
+            }
+            finally
+            {
+                UpdateTimeline();
+                SourceInfo = Project.Source is { } source
+                    ? $"{Path.GetFileName(source.Path)} · {source.Width} × {source.Height} · {(source.IsImage ? L.T("Text0025") : L.F("Text0026", source.DurationSeconds))}"
+                    : L.T("Text0023");
+            }
+        }
+        catch (Exception ex) { ReportError(ex); }
+        finally { IsBusy = false; }
+    }
     public async Task LoadProjectAsync(string path)
     {
         PausePlayback();
@@ -168,7 +194,7 @@ public partial class MainWindowViewModel
             throw new InvalidDataException(L.T("Text0042"));
         PausePlayback();
         await LoadStillPreviewAsync(actual);
-        Session.Reset(Project with { Source = actual }, true); UpdateTimeline();
+        Session.Apply(Project with { Source = actual, Export = CurrentExportOptions }); UpdateTimeline();
         SourceInfo = $"{Path.GetFileName(path)} · {actual.Width} × {actual.Height}";
         Status = L.T("Text0043");
     }

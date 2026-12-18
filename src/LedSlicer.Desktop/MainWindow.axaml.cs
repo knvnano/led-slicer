@@ -50,8 +50,8 @@ public partial class MainWindow : Window
         KeyDown += (_, e) =>
         {
             if (viewModel.IsBusy) return;
-            if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) && e.Key == Avalonia.Input.Key.Z) { viewModel.Session.Undo(); e.Handled = true; }
-            if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) && e.Key == Avalonia.Input.Key.Y) { viewModel.Session.Redo(); e.Handled = true; }
+            if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) && e.Key == Avalonia.Input.Key.Z) { viewModel.UndoCommand.Execute(null); e.Handled = true; }
+            if (e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Control) && e.Key == Avalonia.Input.Key.Y) { viewModel.RedoCommand.Execute(null); e.Handled = true; }
         };
         Closed += (_, _) => { viewModel.ExportFolderRequested -= OpenExportDirectoryAsync; viewModel.PropertyChanged -= ViewModelPropertyChanged; viewModel.Dispose(); };
     }
@@ -121,7 +121,6 @@ public partial class MainWindow : Window
     }
     private async void OpenMedia(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (!await ConfirmDiscardAsync()) return;
         var files = await StorageProvider.OpenFilePickerAsync(new() { Title = L.T("Text0012"), AllowMultiple = false });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await RunAsync(() => _viewModel.ImportAsync(path));
     }
@@ -147,8 +146,10 @@ public partial class MainWindow : Window
             return;
         }
         var path = e.DataTransfer.TryGetFiles()?.FirstOrDefault()?.TryGetLocalPath();
-        if (path is null || !await ConfirmDiscardAsync()) return;
-        await RunAsync(() => path.EndsWith(".ledslicer.json", StringComparison.OrdinalIgnoreCase) ? _viewModel.LoadProjectAsync(path) : _viewModel.ImportAsync(path));
+        if (path is null) return;
+        var isProject = path.EndsWith(".ledslicer.json", StringComparison.OrdinalIgnoreCase);
+        if (isProject && !await ConfirmDiscardAsync()) return;
+        await RunAsync(() => isProject ? _viewModel.LoadProjectAsync(path) : _viewModel.ImportAsync(path));
         e.Handled = true;
     }
     private bool _allowClose;

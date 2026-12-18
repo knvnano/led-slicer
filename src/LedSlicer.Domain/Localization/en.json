@@ -264,5 +264,7 @@
   "BatchPickFiles": "Add videos to the queue",
   "BatchDragTip": "Drag job",
   "BatchTemplateFrozen": "Layout and settings are frozen for this run.",
-  "BatchAdding": "Checking added files…"
+  "BatchAdding": "Checking added files…",
+  "SourceReplaced": "Source replaced. Canvas, parts and project settings are preserved.",
+  "SourceReplacedOutside": "Source replaced; layout preserved. Some crops extend outside the new source. Adjust them before exporting."
 }

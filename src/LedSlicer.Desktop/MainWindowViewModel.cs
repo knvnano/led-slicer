@@ -28,12 +28,18 @@ public partial class MainWindowViewModel(ProjectSession session, IMediaProbeServ
         var source = await probe.ProbeAsync(path);
         await LoadStillPreviewAsync(source);
         EngineMissing = false;
-        Session.Reset(new SlicerProject { Source = source, Name = Path.GetFileNameWithoutExtension(path),
+        var replacing = Session.Current.Source is not null || Session.Current.Slices.Length > 0 || Session.IsDirty;
+        if (replacing)
+            Session.Apply(Session.Current with { Source = source, Export = CurrentExportOptions });
+        else
+            Session.Reset(new SlicerProject { Source = source, Name = Path.GetFileNameWithoutExtension(path),
             CanvasWidth = source.Width, CanvasHeight = source.Height,
             Export = new(source.IsImage ? ExportProfile.Png : ExportProfile.H264),
             Slices = [Slice.Create("A", new(0, 0, source.Width, source.Height), 0, 0)] }, true);
         SourceInfo = $"{Path.GetFileName(path)} · {source.Width} × {source.Height} · {(source.IsImage ? L.T("Text0025") : L.F("Text0026", source.DurationSeconds))}";
-        Status = L.T("Text0027");
+        Status = L.T(replacing
+            ? Project.Slices.Any(x => !x.Source.Fits(source.Width, source.Height)) ? "SourceReplacedOutside" : "SourceReplaced"
+            : "Text0027");
         UpdateTimeline();
         ProfileIndex = (int)Session.Current.Export.Profile;
         log.Write("INFO", L.F("Text0028", path, source.Width, source.Height));

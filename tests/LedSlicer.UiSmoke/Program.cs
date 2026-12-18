@@ -96,6 +96,64 @@ internal static class Program
         await TestExportLoadChartsAsync(output, settings, media, runner, log);
         await TestExportFolderAsync(output, settings, media, log);
         await TestBatchQueueAsync(output, settings, media, log);
+        await TestSourceReplacementAsync(output, settings, media, log);
+    }
+    private static async Task TestSourceReplacementAsync(string output, ISettingsService settings, MediaService media, ILogFeed log)
+    {
+        var imagePath = Path.Combine(output, "replacement.png");
+        using (var bitmap = new WriteableBitmap(new PixelSize(16, 8), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque)) bitmap.Save(imagePath, PngBitmapEncoderOptions.Default);
+        var probe = new ReplacementProbe(new Dictionary<string, MediaSource>
+        {
+            ["original.mp4"] = new("original.mp4", 5616, 468, 10, 25, false),
+            ["same.mp4"] = new("same.mp4", 5616, 468, 30, 60, false),
+            ["smaller.mp4"] = new("smaller.mp4", 5560, 468, 8, 24, false),
+            [imagePath] = new(imagePath, 16, 8)
+        });
+        var playback = new PlaybackService(media);
+        using var vm = new MainWindowViewModel(new ProjectSession(), probe, media, new JsonProjectStore(), settings, new BatchImmediateExporter(), log, playback, new HardwareLoadService());
+        vm.Initialize();
+        await vm.ImportAsync("original.mp4");
+        Require(vm.Project.CanvasWidth == 5616 && vm.Project.CanvasHeight == 468 && vm.Project.Slices.Length == 1 && vm.ProfileIndex == 2, "First import must still initialize a usable project.");
+        vm.LedPresetCommand.Execute(null);
+        var part = vm.Project.Slices[1] with { Rotation = 180, Mirror = MirrorMode.Horizontal, Locked = true };
+        vm.Session.Apply(vm.Project with { Name = "Saved layout", Slices = [vm.Project.Slices[0], part, vm.Project.Slices[2]] });
+        vm.SelectSlice(part.Id); vm.ProfileIndex = 3; vm.Quality = 21; vm.OutputFps = 30; vm.AudioIndex = 2; vm.ShowDirectionMarkers = true;
+        var template = vm.Project;
+        vm.Session.MarkSaved();
+        await vm.ImportAsync("same.mp4");
+        Require(vm.Project.CanvasWidth == 2496 && vm.Project.CanvasHeight == 1404 && vm.Project.Name == template.Name && vm.Project.Slices.SequenceEqual(template.Slices) && vm.SelectedId == part.Id,
+            "Replacing a source destroyed the saved layout or selection.");
+        Require(vm.Project.Export == new ExportOptions(ExportProfile.Ffv1, 21, 30, AudioMode.Mute, true) && vm.Duration == 30 && playback.State.Source?.Path == "same.mp4" && vm.Session.IsDirty,
+            "Source replacement reset export settings or did not reload the timeline.");
+        await vm.UndoCommand.ExecuteAsync(null);
+        Require(vm.Project.Source?.Path == "original.mp4" && playback.State.Source?.Path == "original.mp4" && vm.Duration == 10 && vm.Session.CanUndo, "Undo did not restore the source/timeline or discarded earlier history.");
+        await vm.RedoCommand.ExecuteAsync(null);
+        Require(vm.Project.Source?.Path == "same.mp4" && vm.Duration == 30, "Redo did not restore the replacement video.");
+        await vm.ImportAsync("smaller.mp4");
+        Require(vm.Project.Slices.SequenceEqual(template.Slices) && vm.CanvasWidth == 2496 && vm.CanvasHeight == 1404 && vm.ValidationText.Length > 0 && vm.Status == L.T("SourceReplacedOutside"),
+            "Different-size source must retain exact geometry and expose invalid crops.");
+        var beforeFailure = vm.Project;
+        try { await vm.ImportAsync("missing.mp4"); throw new InvalidOperationException("Missing media unexpectedly opened."); }
+        catch (FileNotFoundException) { }
+        Require(vm.Project == beforeFailure && playback.State.Source?.Path == "smaller.mp4", "Failed import changed the project/source.");
+        await vm.ImportAsync(imagePath);
+        Require(vm.PreviewBitmap is not null && !vm.IsVideo && vm.Project.Slices.SequenceEqual(template.Slices) && vm.ProfileIndex == 3, "Image replacement lost preview/layout/export settings.");
+        await vm.UndoCommand.ExecuteAsync(null);
+        Require(vm.PreviewBitmap is null && vm.IsVideo && vm.Duration == 8, "Undo kept an old image over the video preview.");
+        await vm.RedoCommand.ExecuteAsync(null);
+        Require(vm.PreviewBitmap is not null && !vm.IsVideo, "Redo did not restore the image preview.");
+        var projectPath = Path.Combine(output, "replaced.ledslicer.json");
+        await vm.SaveAsync(projectPath);
+        var saved = await new JsonProjectStore().LoadAsync(projectPath);
+        Require(saved.CanvasWidth == 2496 && saved.Slices.SequenceEqual(template.Slices) && saved.Source?.Path == imagePath && saved.Export == vm.Project.Export,
+            "Saved replacement lost layout, source or settings.");
+        Console.WriteLine("Source replacement: initial import, saved layout, smaller video, export settings, failure, image/video undo/redo and saving verified.");
+    }
+    private sealed class ReplacementProbe(IReadOnlyDictionary<string, MediaSource> sources) : IMediaProbeService
+    {
+        public Task<MediaSource> ProbeAsync(string path, CancellationToken cancellationToken = default)
+            => sources.TryGetValue(path, out var source) ? Task.FromResult(source) : throw new FileNotFoundException(path);
+        public Task<ToolInfo> CheckToolsAsync(CancellationToken cancellationToken = default) => Task.FromResult(new ToolInfo("test", "test"));
     }
     private static async Task TestExportFolderAsync(string output, ISettingsService settings, MediaService media, ILogFeed log)
     {

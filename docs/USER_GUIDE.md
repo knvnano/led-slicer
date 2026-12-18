@@ -34,6 +34,8 @@ The queue and destination folder are held for the current app session. Save the 
 
 **Import:** Open media or drop a file. Source resolution is preserved. The preview is reduced on the fly, by default to a maximum width of 1600 px, capped at 1920×1080 for video. Full decoding may still be necessary; large or unsupported codecs can fall back to CPU.
 
+Opening media in an existing project replaces only the source: the output canvas, part coordinates/order, rotation, mirroring, locks, project name and export settings are preserved. Undo/redo also restores the source, preview and timeline. If crops extend outside a smaller source, the layout is retained and validation explains what needs adjustment before export. Opening another project still replaces the project after the unsaved-changes prompt.
+
 **Regions:** Pencil toggles draw mode on the source canvas. Drag to create a crop. Equal parts cuts the source into vertical strips and stacks them. The 5616 preset produces a 2496×1404 canvas: A 2496×468 at (0,0), B 2288×468 at (0,468), C 832×468 at (0,936).
 
 **Layers:** Source X/Y/W/H are original pixel coordinates; destination X/Y/W/H describe output placement. Without Scale, rotated source dimensions are kept 1:1. Numeric edits apply on Enter/focus loss. Wheel: 4 px, Shift: 8, Ctrl: 1. Drag the handle to reorder cards; the orange line marks insertion. Clicking a canvas part centers its card in the sidebar. Lock prevents editing. The angle button rotates clockwise and swaps output W/H.
@@ -55,6 +57,8 @@ The queue and destination folder are held for the current app session. Save the 
 **Язык:** RU/ENG вверху слева мгновенно меняет интерфейс и запоминается. Пользовательские имена слоёв и прежние записи журнала сохраняются.
 
 **Импорт:** Откройте медиа или перетащите файл. Размер исходника не меняется. Предпросмотр уменьшается на лету: по умолчанию ширина до 1600 px, видео ограничено 1920×1080. Полное декодирование исходника всё равно может требоваться; аппаратный декодер зависит от кодека и GPU.
+
+Открытие медиа в существующем проекте заменяет только исходник: сохраняются выходной холст, координаты и порядок частей, повороты, отражения, блокировки, имя проекта и настройки экспорта. Отмена/повтор восстанавливают также исходник, предпросмотр и шкалу времени. Если вырезки выходят за границы меньшего исходника, схема сохраняется, а проверка показывает, что исправить перед экспортом. Открытие другого проекта по-прежнему заменяет проект с подтверждением несохранённых изменений.
 
 **Области:** Карандаш включает рисование на исходнике. «Равные части» нарезают вертикальные полосы и укладывают их вниз. LED-пресет 5616×468 создаёт холст 2496×1404: A 2496×468 в (0,0), B 2288×468 в (0,468), C 832×468 в (0,936).
 
