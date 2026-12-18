@@ -1,5 +1,14 @@
 # Changelog / Изменения
 
+## 0.3.1
+
+- Opening or dropping new media in an existing project replaces the source while preserving the output canvas, parts, transformations, selection, name and export settings.
+- Source replacement supports undo/redo with preview and timeline synchronization. Relinking no longer clears project history.
+- Smaller sources keep exact crop coordinates and show a localized warning for out-of-bounds crops. Opening another project retains the unsaved-changes confirmation.
+- Открытие нового медиа или перетаскивание файла заменяет исходник с сохранением холста, частей, преобразований, выделения, имени и параметров экспорта.
+- Отмена/повтор замены синхронизируют предпросмотр и шкалу времени; поиск исходника больше не очищает историю.
+- Для меньших исходников координаты сохраняются, выход за границы сопровождается предупреждением RU/EN. Подтверждение несохранённых изменений сохранено для открытия другого проекта.
+
 ## 0.3.0 — 2026-12-04
 
 - Sequential video queue using one frozen slicing/rotation/mirroring/marker layout and common export settings.

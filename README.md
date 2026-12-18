@@ -12,7 +12,7 @@ Slice a long video or photo into arbitrary regions, rearrange them on an output 
 
 ## Install
 
-Download **LedSlicer-0.3.0-win-x64-Setup.exe** from [Releases](https://github.com/knvnano/led-slicer/releases/latest). Choose English or Russian in the installer. Installation is per user; administrator rights, Visual Studio and a separate .NET installation are not required. The installer includes FFmpeg, ffprobe and libmpv, creates a Start menu entry and supports uninstall. The optional portable ZIP must be extracted in full; keep `tools` and the adjacent DLLs beside the EXE.
+Download **LedSlicer-0.3.1-win-x64-Setup.exe** from [Releases](https://github.com/knvnano/led-slicer/releases/latest). Choose English or Russian in the installer. Installation is per user; administrator rights, Visual Studio and a separate .NET installation are not required. The installer includes FFmpeg, ffprobe and libmpv, creates a Start menu entry and supports uninstall. The optional portable ZIP must be extracted in full; keep `tools` and the adjacent DLLs beside the EXE.
 
 Windows 10/11 x64. The installer is not code-signed. Hardware decoding depends on the codec, resolution, driver and GPU. Windows playback is implemented; Linux/macOS playback adapters are not included in this release.
 
